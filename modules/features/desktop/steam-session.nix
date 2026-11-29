@@ -1,0 +1,59 @@
+{
+  lib,
+  ...
+}:
+{
+  # A console: Steam's Big Picture in gamescope, logged in at boot, with no
+  # desktop behind it.
+  flake.nixosModules.steam-session =
+    { config, ... }:
+    let
+      cfg = config.my.steam-session;
+
+      # On PATH from programs.steam.gamescopeSession; greetd sources
+      # /etc/profile before it runs a command.
+      session = {
+        inherit (cfg) user;
+        command = "steam-gamescope";
+      };
+    in
+    {
+      options.my.steam-session.user = lib.mkOption {
+        type = lib.types.str;
+        description = "The user Steam runs as, logged in at boot.";
+      };
+
+      config = {
+        # The library, Steam's login and settings, and the saves and
+        # settings of games that keep them outside Steam Cloud, which go
+        # under .local/share or .config. A game that writes elsewhere in the
+        # home loses it at the next boot.
+        preservation.preserveAt."/persist".users.${cfg.user}.directories = [
+          ".config"
+          ".steam"
+          {
+            configureParent = true;
+            directory = ".local/share";
+          }
+        ];
+
+        programs.steam = {
+          enable = true;
+          gamescopeSession.enable = true;
+        };
+
+        # initial_session logs in once, at boot. When Steam exits (its own
+        # "Exit Big Picture", or a crash) greetd falls back to
+        # default_session, which starts it again, so no login screen ever
+        # shows.
+        services.greetd = {
+          enable = true;
+
+          settings = {
+            default_session = session;
+            initial_session = session;
+          };
+        };
+      };
+    };
+}

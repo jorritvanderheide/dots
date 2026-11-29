@@ -3,8 +3,8 @@
   ...
 }:
 {
-  # The laptop's Wi-Fi networks. A module of their own so the server, which
-  # is wired, never decrypts their passwords.
+  # The laptop's Wi-Fi networks, with home's (home.nix). A module of their
+  # own so the server, which is wired, never decrypts their passwords.
   flake.nixosModules.wifi =
     { config, lib, ... }:
     let
@@ -15,12 +15,11 @@
         HACKERSPACE_PSK = "wireless_hackerspace";
         HOTSPOT_PSK = "wireless_hotspot";
         IOTROAM_PSK = "wireless_iotroam";
-        WIFI_HOME_24_SSID = "wireless_home_24_ssid";
-        WIFI_HOME_PSK = "wireless_home";
-        WIFI_HOME_SSID = "wireless_home_ssid";
       };
     in
     {
+      imports = [ inputs.self.nixosModules.wifi-home ];
+
       config = {
         sops.secrets = lib.genAttrs (lib.attrValues secrets) (_: { });
 
@@ -83,49 +82,6 @@
               wifi-security = {
                 key-mgmt = "wpa-psk";
                 psk = "$HACKERSPACE_PSK";
-              };
-            };
-
-            home = {
-              ipv4.method = "auto";
-              ipv6.method = "auto";
-
-              connection = {
-                autoconnect-priority = 10;
-                id = "Home";
-                permissions = "user:${inputs.self.lib.site.user}:";
-                type = "wifi";
-              };
-
-              wifi = {
-                mode = "infrastructure";
-                ssid = "$WIFI_HOME_SSID";
-              };
-
-              wifi-security = {
-                key-mgmt = "wpa-psk";
-                psk = "$WIFI_HOME_PSK";
-              };
-            };
-
-            home-24 = {
-              ipv4.method = "auto";
-              ipv6.method = "auto";
-
-              connection = {
-                id = "Home 2.4";
-                permissions = "user:${inputs.self.lib.site.user}:";
-                type = "wifi";
-              };
-
-              wifi = {
-                mode = "infrastructure";
-                ssid = "$WIFI_HOME_24_SSID";
-              };
-
-              wifi-security = {
-                key-mgmt = "wpa-psk";
-                psk = "$WIFI_HOME_PSK";
               };
             };
 

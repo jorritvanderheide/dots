@@ -28,6 +28,11 @@ _: {
       hosts = {
         rocinante.tailnetIp = "100.64.0.2";
 
+        # No tailnet address until it has joined (README, "A new host").
+        # Its SSH host key's private half is ssh_host_key in
+        # secrets/clavileno.yaml (ssh-server.nix).
+        clavileno.hostKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBeImGFfOLvfxEdmq5gYHWiN/thwX6FPsTzUgTRhELPo";
+
         dapple = {
           lanIp = "192.168.1.162";
           tailnetIp = "100.64.0.1";

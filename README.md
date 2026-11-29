@@ -16,7 +16,7 @@ This config is a modular approach to managing my personal laptop and home server
 <br/>
 
 ![NixOS unstable](https://img.shields.io/badge/NixOS-unstable-5277c3?style=flat-square&logo=nixos&logoColor=white)
-![Hosts: rocinante and dapple](https://img.shields.io/badge/hosts-rocinante%20%7C%20dapple-5277c3?style=flat-square)
+![Hosts: rocinante, dapple and clavileno](https://img.shields.io/badge/hosts-rocinante%20%7C%20dapple%20%7C%20clavileno-5277c3?style=flat-square)
 ![flake-parts and import-tree](https://img.shields.io/badge/built%20with-flake--parts%20%2B%20import--tree-5277c3?style=flat-square)
 
 <br/>
@@ -106,7 +106,7 @@ on the tailnet.
 
 ### Secure boot
 
-Both hosts boot with secure boot, with keys of their own
+Every host boots with secure boot, with keys of its own
 ([lanzaboote](https://github.com/nix-community/lanzaboote)), and the TPM
 only unlocks the disk for a boot with those keys (PCR 7). The firmware
 takes the keys once, in setup mode:
@@ -207,9 +207,10 @@ logs that device out.
 | --- | --- | --- |
 | **rocinante** | Framework 13 (13th gen Intel) laptop | Niri with the Weinig shell |
 | **dapple** | Geekom A5 home server | Headscale and the services in [section 5](#5-services-on-dapple), backed up to Storj |
+| **clavileno** | Small form factor PC with an RTX 3080, on the home Wi-Fi | Steam's Big Picture in gamescope, logged in at boot, with no desktop |
 
-Both get the same core: ZFS on LUKS, secure boot, a root that rolls back on
-boot, sops secrets, home-manager, and fish.
+Every host gets the same core: ZFS on LUKS, secure boot, a root that rolls
+back on boot, sops secrets, home-manager, and fish.
 
 <br/>
 
@@ -243,9 +244,9 @@ boot, sops secrets, home-manager, and fish.
   the status page under deploys, and rocinante's desktop says when each
   deploy is done or has failed. If comin can't deploy, `sudo nixos-rebuild
   switch --flake git+https://codeberg.org/BW20/dots#<host>` on the host
-  does it by hand. Neither host's Nix trusts a user but root, so the sudo
+  does it by hand. No host's Nix trusts a user but root, so the sudo
   password can't be skipped through Nix.
-- **Checks**: `nix flake check` builds both hosts and checks formatting and
+- **Checks**: `nix flake check` builds every host and checks formatting and
   lints. `nswitch` refuses to activate uncommitted changes.
 
 <br/>
@@ -381,6 +382,9 @@ on every interface.
 
 **rocinante** opens no ports but Tailscale's 41641/udp, and 5353/udp for
 mDNS, to find the installer ISO.
+
+**clavileno** opens no ports but Tailscale's 41641/udp, and SSH on the
+tailnet, for the `nixos` user.
 
 **Outgoing**: restic to Storj, ACME certificates through deSEC's DNS, and
 the status page's checks of the public sites, at the public address
