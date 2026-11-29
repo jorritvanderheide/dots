@@ -1,0 +1,465 @@
+diff --git a/src/Backends/DRMBackend.cpp b/src/Backends/DRMBackend.cpp
+index 0d00f0d2..97ff8d78 100644
+--- a/src/Backends/DRMBackend.cpp
++++ b/src/Backends/DRMBackend.cpp
+@@ -55,6 +55,10 @@
+ #include "libdisplay-info/edid.h"
+ #include "wlr_end.hpp"
+ 
++#if HAVE_GBM
++#include <gbm.h>
++#endif
++
+ #include "gamescope-control-protocol.h"
+ 
+ extern int g_nPreferredOutputWidth;
+@@ -115,6 +119,11 @@ struct drm_t {
+ 	uint64_t cursor_width, cursor_height;
+ 	bool allow_modifiers;
+ 	struct wlr_drm_format_set formats;
++	bool is_nvidia = false;
++	bool bUseGbmScanout = false;
++#if HAVE_GBM
++	struct gbm_device *gbm = nullptr;
++#endif
+ 
+ 	std::vector< std::unique_ptr< gamescope::CDRMPlane > > planes;
+ 	std::vector< std::unique_ptr< gamescope::CDRMCRTC > > crtcs;
+@@ -1568,6 +1577,7 @@ bool init_drm(struct drm_t *drm, int width, int height, int refresh)
+ 		drmVersionPtr pVersion = drmGetVersion( drm->fd );
+ 		const char *pszDriver = ( pVersion && pVersion->name && *pVersion->name ) ? pVersion->name : nullptr;
+ 		const bool bNvidiaDisplay = pszDriver && !strcmp( pszDriver, "nvidia-drm" );
++		drm->is_nvidia = bNvidiaDisplay;
+ 		drm->bCompositeNvidiaAlphaLayers = bNvidiaDisplay && oRequested.value_or( true );
+ 
+ 		if ( !pszDriver )
+@@ -1589,6 +1599,22 @@ bool init_drm(struct drm_t *drm, int width, int height, int refresh)
+ 			drmFreeVersion( pVersion );
+ 	}
+ 
++	const char *pszGbmScanout = getenv( "GAMESCOPE_NVIDIA_GBM_SCANOUT" );
++	if ( pszGbmScanout && *pszGbmScanout && strcmp( pszGbmScanout, "0" ) && strcmp( pszGbmScanout, "1" ) )
++	{
++		drm_log.errorf( "GAMESCOPE_NVIDIA_GBM_SCANOUT must be 0 or 1" );
++		return false;
++	}
++	drm->bUseGbmScanout = drm->is_nvidia && pszGbmScanout && !strcmp( pszGbmScanout, "1" );
++#if !HAVE_GBM
++	if ( drm->bUseGbmScanout )
++	{
++		drm_log.errorf( "GBM scanout requested but this binary lacks GBM support" );
++		return false;
++	}
++#endif
++	drm_log.infof( "Experimental NVIDIA GBM scanout: %s", drm->bUseGbmScanout ? "requested; full composition required" : "disabled" );
++
+ 	if (drmGetCap(drm->fd, DRM_CAP_CURSOR_WIDTH, &drm->cursor_width) != 0) {
+ 		drm->cursor_width = 64;
+ 	}
+@@ -1755,6 +1781,18 @@ bool init_drm(struct drm_t *drm, int width, int height, int refresh)
+ 
+ 	drm->needs_modeset = true;
+ 
++#if HAVE_GBM
++	if ( drm->bUseGbmScanout )
++	{
++		drm->gbm = gbm_create_device( drm->fd );
++		if ( !drm->gbm )
++		{
++			drm_log.errorf( "Failed to create GBM device; refusing the requested GBM experiment" );
++			return false;
++		}
++	}
++#endif
++
+ 	return true;
+ }
+ 
+@@ -1913,6 +1951,13 @@ void finish_drm(struct drm_t *drm)
+ 	drm->crtcs.clear();
+ 	drm->connectors.clear();
+ 
++#if HAVE_GBM
++	if ( drm->gbm )
++	{
++		gbm_device_destroy( drm->gbm );
++		drm->gbm = nullptr;
++	}
++#endif
+ 
+ 	// Signal the page-flip handler thread to exit and join it so it won't be
+ 	// using the DRM fd while we clean it up. Closing the pipe write end
+@@ -3971,6 +4016,8 @@ namespace gamescope
+ 
+ 			bool bNeedsFullComposite = false;
+ 			bNeedsFullComposite |= cv_composite_force;
++			// Keep client Vulkan allocations off scanout during the GBM experiment.
++			bNeedsFullComposite |= UsesBackendAllocatedScanout();
+ 
+ 			// Refuse the plane path before a request is built, rather than building one
+ 			// and reading a failure back, so no atomic request is rolled back and no
+@@ -4311,6 +4358,73 @@ namespace gamescope
+ 			return drm_fbid_from_dmabuf( &g_DRM, pDmaBuf );
+ 		}
+ 
++		virtual bool UsesBackendAllocatedScanout() const override
++		{
++			return g_DRM.bUseGbmScanout;
++		}
++
++		virtual bool CreateScanoutDmabuf( uint32_t uWidth, uint32_t uHeight, uint32_t uDrmFormat,
++		                                  std::span<const uint64_t> ulModifiers,
++		                                  wlr_dmabuf_attributes *pDmaBuf ) override
++		{
++#if HAVE_GBM
++			if ( !g_DRM.gbm || ulModifiers.empty() )
++				return false;
++
++			struct gbm_bo *pBo = gbm_bo_create_with_modifiers2(
++				g_DRM.gbm, uWidth, uHeight, uDrmFormat,
++				ulModifiers.data(), ulModifiers.size(),
++				GBM_BO_USE_RENDERING | GBM_BO_USE_SCANOUT );
++			if ( !pBo )
++			{
++				drm_log.errorf_errno( "Failed to allocate NVIDIA GBM scanout buffer" );
++				return false;
++			}
++
++			*pDmaBuf = {
++				.width = int32_t( uWidth ),
++				.height = int32_t( uHeight ),
++				.format = uDrmFormat,
++				.modifier = gbm_bo_get_modifier( pBo ),
++			};
++
++			const int nPlanes = gbm_bo_get_plane_count( pBo );
++			bool bSuccess = nPlanes >= 1 && nPlanes <= WLR_DMABUF_MAX_PLANES &&
++				Algorithm::Contains( ulModifiers, pDmaBuf->modifier );
++
++			for ( int i = 0; bSuccess && i < nPlanes; i++ )
++			{
++				const int nFd = gbm_bo_get_fd_for_plane( pBo, i );
++				if ( nFd < 0 )
++				{
++					drm_log.errorf_errno( "Failed to export NVIDIA GBM scanout buffer" );
++					bSuccess = false;
++					break;
++				}
++
++				pDmaBuf->fd[i] = nFd;
++				pDmaBuf->offset[i] = gbm_bo_get_offset( pBo, i );
++				pDmaBuf->stride[i] = gbm_bo_get_stride_for_plane( pBo, i );
++				pDmaBuf->n_planes = i + 1;
++			}
++
++			gbm_bo_destroy( pBo );
++
++			if ( !bSuccess || pDmaBuf->n_planes != nPlanes )
++			{
++				wlr_dmabuf_attributes_finish( pDmaBuf );
++				*pDmaBuf = {};
++				return false;
++			}
++
++			drm_log.infof( "GBM scanout buffer: %ux%u format=0x%08" PRIX32 " modifier=0x%016" PRIX64 " planes=%d stride0=%u offset0=%u",
++				uWidth, uHeight, pDmaBuf->format, pDmaBuf->modifier, pDmaBuf->n_planes, pDmaBuf->stride[0], pDmaBuf->offset[0] );
++			return true;
++#else
++			return false;
++#endif
++		}
++
+ 		virtual bool UsesModifiers() const override
+ 		{
+ 			return g_DRM.allow_modifiers;
+diff --git a/src/Backends/DeferredBackend.h b/src/Backends/DeferredBackend.h
+index 2829fdfb..d5430424 100644
+--- a/src/Backends/DeferredBackend.h
++++ b/src/Backends/DeferredBackend.h
+@@ -163,6 +163,20 @@ namespace gamescope
+             return m_pChild->ImportDmabufToBackend( pDmaBuf );
+ 		}
+ 
++		virtual bool UsesBackendAllocatedScanout() const override
++		{
++            std::shared_lock lock{ m_mutInit };
++            return m_bInittedChild && m_pChild->UsesBackendAllocatedScanout();
++		}
++
++		virtual bool CreateScanoutDmabuf( uint32_t uWidth, uint32_t uHeight, uint32_t uDrmFormat,
++		                                  std::span<const uint64_t> ulModifiers,
++		                                  wlr_dmabuf_attributes *pDmaBuf ) override
++		{
++            std::shared_lock lock{ m_mutInit };
++            return m_bInittedChild && m_pChild->CreateScanoutDmabuf( uWidth, uHeight, uDrmFormat, ulModifiers, pDmaBuf );
++		}
++
+ 		virtual bool UsesModifiers() const override
+ 		{
+             return true;
+diff --git a/src/backend.h b/src/backend.h
+index a1546c1d..4940dec4 100644
+--- a/src/backend.h
++++ b/src/backend.h
+@@ -341,6 +341,17 @@ namespace gamescope
+         // Rc manages acquire/release of buffer to/from client while imported.
+         virtual OwningRc<IBackendFb> ImportDmabufToBackend( wlr_dmabuf_attributes *pDmaBuf ) = 0;
+ 
++        // Some KMS drivers impose placement constraints that Vulkan external
++        // allocations cannot express. Such backends may allocate the final
++        // scanout buffer themselves and let Vulkan import it.
++        virtual bool UsesBackendAllocatedScanout() const { return false; }
++        virtual bool CreateScanoutDmabuf( uint32_t uWidth, uint32_t uHeight, uint32_t uDrmFormat,
++                                          std::span<const uint64_t> ulModifiers,
++                                          wlr_dmabuf_attributes *pDmaBuf )
++        {
++            return false;
++        }
++
+         virtual bool UsesModifiers() const = 0;
+         virtual std::span<const uint64_t> GetSupportedModifiers( uint32_t uDrmFormat ) const = 0;
+ 		inline bool SupportsFormat( uint32_t uDrmFormat ) const
+diff --git a/src/meson.build b/src/meson.build
+index 498bca64..3c3911f2 100644
+--- a/src/meson.build
++++ b/src/meson.build
+@@ -11,6 +11,7 @@ dep_xmu = dependency('xmu')
+ dep_xi = dependency('xi')
+ 
+ drm_dep = dependency('libdrm', version: '>= 2.4.113', required: get_option('drm_backend'))
++gbm_dep = dependency('gbm', version: '>= 21.3', required: false)
+ eis_dep = dependency('libeis-1.0', required : get_option('input_emulation'))
+ 
+ wayland_server = dependency('wayland-server', version: '>=1.21')
+@@ -151,6 +152,7 @@ if sdl2_dep.found()
+ endif
+ 
+ gamescope_cpp_args += '-DHAVE_DRM=@0@'.format(drm_dep.found().to_int())
++gamescope_cpp_args += '-DHAVE_GBM=@0@'.format((drm_dep.found() and gbm_dep.found()).to_int())
+ gamescope_cpp_args += '-DHAVE_SDL2=@0@'.format(sdl2_dep.found().to_int())
+ gamescope_cpp_args += '-DHAVE_AVIF=@0@'.format(avif_dep.found().to_int())
+ gamescope_cpp_args += '-DHAVE_LIBCAP=@0@'.format(cap_dep.found().to_int())
+@@ -198,7 +200,7 @@ gamescope_version = configure_file(
+     include_directories : [reshade_include, sol2_include],
+     dependencies: [
+       dep_wayland, dep_x11, dep_xdamage, dep_xcomposite, dep_xrender, dep_xext, dep_xfixes,
+-      dep_xxf86vm, dep_xres, glm_dep, drm_dep, wayland_server,
++      dep_xxf86vm, dep_xres, glm_dep, drm_dep, gbm_dep, wayland_server,
+       xkbcommon, thread_dep, sdl2_dep, wlroots_dep,
+       vulkan_dep, liftoff_dep, dep_xtst, dep_xmu, cap_dep, epoll_dep, pipewire_dep, librt_dep,
+       stb_dep, displayinfo_dep, openvr_dep, dep_xcursor, avif_dep, dep_xi,
+diff --git a/src/rendervulkan.cpp b/src/rendervulkan.cpp
+index 77134f29..ac8ab22e 100644
+--- a/src/rendervulkan.cpp
++++ b/src/rendervulkan.cpp
+@@ -2142,7 +2142,7 @@ bool CVulkanTexture::BInit( uint32_t width, uint32_t height, uint32_t depth, uin
+ 		usage |= VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT;
+ 	}
+ 
+-	if ( flags.bFlippable == true )
++	if ( flags.bFlippable == true && pDMA == nullptr )
+ 	{
+ 		flags.bExportable = true;
+ 	}
+@@ -2392,6 +2392,7 @@ bool CVulkanTexture::BInit( uint32_t width, uint32_t height, uint32_t depth, uin
+ 		vk_errorf( res, "vkCreateImage failed" );
+ 		return false;
+ 	}
++	m_bOwnsImage = true;
+ 	
+ 	VkMemoryRequirements memRequirements;
+ 	g_device.vk.GetImageMemoryRequirements(g_device.device(), m_vkImage, &memRequirements);
+@@ -2455,6 +2456,31 @@ bool CVulkanTexture::BInit( uint32_t width, uint32_t height, uint32_t depth, uin
+ 				return false;
+ 			}
+ 
++			VkMemoryFdPropertiesKHR fdProperties = {
++				.sType = VK_STRUCTURE_TYPE_MEMORY_FD_PROPERTIES_KHR,
++			};
++			res = g_device.vk.GetMemoryFdPropertiesKHR(
++				g_device.device(), VK_EXTERNAL_MEMORY_HANDLE_TYPE_DMA_BUF_BIT_EXT,
++				fd, &fdProperties );
++			if ( res != VK_SUCCESS )
++			{
++				vk_errorf( res, "vkGetMemoryFdPropertiesKHR failed" );
++				close( fd );
++				return false;
++			}
++
++			const uint32_t uMemoryTypeBits = memRequirements.memoryTypeBits & fdProperties.memoryTypeBits;
++			int32_t nMemoryType = g_device.findMemoryType( properties, uMemoryTypeBits );
++			if ( nMemoryType < 0 )
++				nMemoryType = g_device.findMemoryType( 0, uMemoryTypeBits );
++			if ( nMemoryType < 0 )
++			{
++				vk_log.errorf( "No compatible Vulkan memory type for scanout DMA-BUF import" );
++				close( fd );
++				return false;
++			}
++			allocInfo.memoryTypeIndex = uint32_t( nMemoryType );
++
+ 			// Memory already provided by pDMA
+ 			importMemoryInfo = {
+ 					.sType = VK_STRUCTURE_TYPE_IMPORT_MEMORY_FD_INFO_KHR,
+@@ -2619,13 +2645,30 @@ bool CVulkanTexture::BInit( uint32_t width, uint32_t height, uint32_t depth, uin
+ 
+ 		m_dmabuf = dmabuf;
+ 	}
++	else if ( pDMA != nullptr && flags.bFlippable == true )
++	{
++		m_dmabuf = *pDMA;
++		m_dmabuf.n_planes = 0;
++		for ( int i = 0; i < pDMA->n_planes; i++ )
++		{
++			m_dmabuf.fd[i] = dup( pDMA->fd[i] );
++			if ( m_dmabuf.fd[i] < 0 )
++			{
++				vk_log.errorf_errno( "dup failed" );
++				return false;
++			}
++			m_dmabuf.n_planes = i + 1;
++		}
++	}
+ 
+ 	if ( flags.bFlippable == true )
+ 	{
+ 		m_pBackendFb = GetBackend()->ImportDmabufToBackend( &m_dmabuf );
++		if ( pDMA != nullptr && m_pBackendFb == nullptr )
++			return false;
+ 	}
+ 
+-	bool bHasAlpha = pDMA ? DRMFormatHasAlpha( pDMA->format ) : true;
++	bool bHasAlpha = ( pDMA && !flags.bOutputImage ) ? DRMFormatHasAlpha( pDMA->format ) : true;
+ 
+ 	if (!bHasAlpha )
+ 	{
+@@ -2839,14 +2882,15 @@ CVulkanTexture::~CVulkanTexture( void )
+ 	if ( m_pBackendFb != nullptr )
+ 		m_pBackendFb = nullptr;
+ 
+-	if ( m_vkImageMemory != VK_NULL_HANDLE )
++	if ( m_vkImage != VK_NULL_HANDLE && m_bOwnsImage )
+ 	{
+-		if ( m_vkImage != VK_NULL_HANDLE )
+-		{
+-			g_device.vk.DestroyImage( g_device.device(), m_vkImage, nullptr );
+-			m_vkImage = VK_NULL_HANDLE;
+-		}
++		g_device.vk.DestroyImage( g_device.device(), m_vkImage, nullptr );
++		m_vkImage = VK_NULL_HANDLE;
++		m_bOwnsImage = false;
++	}
+ 
++	if ( m_vkImageMemory != VK_NULL_HANDLE )
++	{
+ 		g_device.vk.FreeMemory( g_device.device(), m_vkImageMemory, nullptr );
+ 		m_vkImageMemory = VK_NULL_HANDLE;
+ 	}
+@@ -3428,6 +3472,63 @@ bool vulkan_remake_swapchain( void )
+ 	return bRet;
+ }
+ 
++static std::vector<uint64_t> vulkan_get_backend_scanout_modifiers( VulkanOutput_t *pOutput )
++{
++	std::vector<uint64_t> modifiers;
++	const bool bHasOverlay = pOutput->uOutputFormatOverlay != VK_FORMAT_UNDEFINED && !kDisablePartialComposition;
++
++	for ( uint64_t ulModifier : GetBackend()->GetSupportedModifiers( pOutput->uOutputFormat ) )
++	{
++		if ( ulModifier == DRM_FORMAT_MOD_INVALID )
++			continue;
++		if ( bHasOverlay &&
++		     !gamescope::Algorithm::Contains( GetBackend()->GetSupportedModifiers( pOutput->uOutputFormatOverlay ), ulModifier ) )
++			continue;
++		modifiers.push_back( ulModifier );
++	}
++
++	return modifiers;
++}
++
++static bool vulkan_make_backend_output_images( VulkanOutput_t *pOutput,
++	const CVulkanTexture::createFlags &outputImageflags,
++	uint32_t uWidth, uint32_t uHeight )
++{
++	const std::vector<uint64_t> modifiers = vulkan_get_backend_scanout_modifiers( pOutput );
++	if ( modifiers.empty() )
++		return false;
++
++	const bool bHasOverlay = pOutput->uOutputFormatOverlay != VK_FORMAT_UNDEFINED && !kDisablePartialComposition;
++	for ( size_t i = 0; i < pOutput->outputImages.size(); i++ )
++	{
++		wlr_dmabuf_attributes dmabuf = {};
++		if ( !GetBackend()->CreateScanoutDmabuf(
++			uWidth, uHeight, pOutput->uOutputFormat, modifiers, &dmabuf ) )
++			return false;
++
++		pOutput->outputImages[i] = new CVulkanTexture();
++		bool bSuccess = pOutput->outputImages[i]->BInit(
++			uWidth, uHeight, 1u, pOutput->uOutputFormat,
++			outputImageflags, &dmabuf );
++
++		if ( bSuccess && bHasOverlay )
++		{
++			wlr_dmabuf_attributes overlayDmabuf = dmabuf;
++			overlayDmabuf.format = pOutput->uOutputFormatOverlay;
++			pOutput->outputImagesPartialOverlay[i] = new CVulkanTexture();
++			bSuccess = pOutput->outputImagesPartialOverlay[i]->BInit(
++				uWidth, uHeight, 1u, pOutput->uOutputFormatOverlay,
++				outputImageflags, &overlayDmabuf );
++		}
++
++		wlr_dmabuf_attributes_finish( &dmabuf );
++		if ( !bSuccess )
++			return false;
++	}
++
++	return true;
++}
++
+ static bool vulkan_make_output_images( VulkanOutput_t *pOutput )
+ {
+ 	CVulkanTexture::createFlags outputImageflags;
+@@ -3455,6 +3556,23 @@ static bool vulkan_make_output_images( VulkanOutput_t *pOutput )
+ 	if ( g_uOutputRotation & 1u )
+ 		std::swap( uOutputWidth, uOutputHeight );
+ 
++	if ( GetBackend()->UsesBackendAllocatedScanout() )
++	{
++		if ( !vulkan_make_backend_output_images( pOutput, outputImageflags, uOutputWidth, uOutputHeight ) )
++		{
++			vk_log.errorf( "GBM scanout experiment failed to create output buffers; no Vulkan fallback" );
++			for ( auto &pImage : pOutput->outputImages )
++				pImage = nullptr;
++			for ( auto &pImage : pOutput->outputImagesPartialOverlay )
++				pImage = nullptr;
++			return false;
++		}
++		pOutput->temporaryHackyBlankImage = vulkan_create_debug_blank_texture();
++		vk_log.infof( "GBM scanout output active: %dx%d, format=0x%08x, buffers=%zu, full composition",
++			uOutputWidth, uOutputHeight, uDRMFormat, pOutput->outputImages.size() );
++		return true;
++	}
++
+ 	pOutput->outputImages[0] = new CVulkanTexture();
+ 	bool bSuccess = pOutput->outputImages[0]->BInit( uOutputWidth, uOutputHeight, 1u, uDRMFormat, outputImageflags );
+ 	if ( bSuccess != true )
+diff --git a/src/rendervulkan.hpp b/src/rendervulkan.hpp
+index 3566b3fe..bb02e67c 100644
+--- a/src/rendervulkan.hpp
++++ b/src/rendervulkan.hpp
+@@ -217,6 +217,7 @@ private:
+ 	bool m_bExternal = false;
+ 	bool m_bTransferSrc = false;
+ 	bool m_bOutputImage = false;
++	bool m_bOwnsImage = false;
+ 
+ 	uint32_t m_drmFormat = DRM_FORMAT_INVALID;
+ 
+@@ -795,6 +796,7 @@ static inline uint32_t div_roundup(uint32_t x, uint32_t y)
+ 	VK_FUNC(GetImageMemoryRequirements) \
+ 	VK_FUNC(GetImageSubresourceLayout) \
+ 	VK_FUNC(GetMemoryFdKHR) \
++	VK_FUNC(GetMemoryFdPropertiesKHR) \
+ 	VK_FUNC(GetQueryPoolResults) \
+ 	VK_FUNC(GetSemaphoreCounterValue) \
+ 	VK_FUNC(GetSwapchainImagesKHR) \
