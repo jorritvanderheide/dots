@@ -11,10 +11,13 @@
       cfg = config.my.steam-session;
 
       # On PATH from programs.steam.gamescopeSession; greetd sources
-      # /etc/profile before it runs a command.
+      # /etc/profile before it runs a command. Its output goes to the
+      # journal (`journalctl -t steam-gamescope`), which the systemd-journal
+      # group reads, and not to the tty, where nobody sees it under
+      # gamescope.
       session = {
         inherit (cfg) user;
-        command = "steam-gamescope";
+        command = "systemd-cat --identifier=steam-gamescope steam-gamescope";
       };
     in
     {
