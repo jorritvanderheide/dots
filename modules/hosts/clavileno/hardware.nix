@@ -17,6 +17,29 @@
       # the board's other headers are empty.
       boot.kernelModules = [ "nct6775" ];
 
+      # The XGIMI Horizon 20 projector offers HDR10, which Steam turns on by
+      # itself, whatever its own setting says, and with HDR on NVIDIA's
+      # driver rejects every frame gamescope sends it ("Failed to prepare
+      # 1-layer flip: Invalid argument"): no picture at all. Known to
+      # gamescope as not HDR-capable, Steam can't. Drop it once HDR works
+      # on NVIDIA in gamescope.
+      environment.etc."gamescope/scripts/xgimi-horizon-20.lua".text = ''
+        gamescope.config.known_displays.xgimi_horizon_20 = {
+          pretty_name = "XGIMI Horizon 20",
+          hdr = {
+            supported = false,
+            force_enabled = false,
+            eotf = gamescope.eotf.gamma22,
+          },
+          matches = function(display)
+            if display.vendor == "XGM" and display.model == "XGIMI TV" then
+              return 5000
+            end
+            return -1
+          end,
+        }
+      '';
+
       # Steam's UI in gamescope showed coloured blocks, stale regions and
       # flicker on NVIDIA's drivers, with HDR off too
       # (ValveSoftware/gamescope#1964, #2171, #2455). No gamescope flag
