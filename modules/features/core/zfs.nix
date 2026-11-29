@@ -2,6 +2,7 @@ _: {
   flake.nixosModules.core =
     {
       config,
+      lib,
       ...
     }:
     {
@@ -115,7 +116,13 @@ _: {
               options = {
                 canmount = "off";
                 mountpoint = "none";
-                reservation = "${toString (builtins.ceil (diskSize * 0.05))}G";
+
+                # Without a hardware report (facter.nix), only while the
+                # installer reads a new host's settings: disko's layout is
+                # built for any option, and the size comes from the report.
+                reservation =
+                  lib.mkIf (config.hardware.facter.reportPath != null)
+                    "${toString (builtins.ceil (diskSize * 0.05))}G";
               };
             };
 
