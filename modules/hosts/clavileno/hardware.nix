@@ -45,19 +45,14 @@
 
       # gamescope with 60plus/SteamOS_Nvidia_Installer's patches, made for
       # 3.17.0: 0002 reverts the lazy output images that #2455 bisects the
-      # flicker to, 0003 composites frames with an alpha layer instead of
-      # blending them on a hardware plane, and 0005 allocates the scanout
-      # images through GBM (GAMESCOPE_NVIDIA_GBM_SCANOUT).
+      # flicker to, and 0003 composites frames with an alpha layer instead of
+      # blending them on a hardware plane.
       programs.gamescope.package = pkgs.gamescope.overrideAttrs (old: {
         patches = (old.patches or [ ]) ++ [
           ./patches/gamescope-0002-revert-lazy-output-images.patch
           ./patches/gamescope-0003-nvidia-alpha-composition.patch
-          ./patches/gamescope-0005-nvidia-gbm-scanout.patch
         ];
       });
-
-      # Patch 0005's GBM scanout, off unless asked for (programs.gamescope).
-      programs.steam.gamescopeSession.env.GAMESCOPE_NVIDIA_GBM_SCANOUT = "1";
 
       # The card's power, clocks and temperature, through NVML and NvAPI:
       # LACT's daemon applies these at start and whenever the file changes.
