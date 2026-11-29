@@ -383,8 +383,9 @@ on every interface.
 **rocinante** opens no ports but Tailscale's 41641/udp, and 5353/udp for
 mDNS, to find the installer ISO.
 
-**clavileno** opens no ports but Tailscale's 41641/udp, and SSH on the
-tailnet, for the `nixos` user.
+**clavileno** opens no ports but Tailscale's 41641/udp, and on the
+tailnet SSH, for the `nixos` user, and CoolerControl's web UI at 11987,
+for the fan curves.
 
 **Outgoing**: restic to Storj, ACME certificates through deSEC's DNS, and
 the status page's checks of the public sites, at the public address

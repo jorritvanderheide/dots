@@ -13,6 +13,7 @@
 
         # System
         bluetooth
+        fan-control
         sound
         ssh-server
         wifi-home
