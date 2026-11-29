@@ -2,7 +2,6 @@
   flake.nixosModules.clavileno-hardware =
     {
       config,
-      lib,
       pkgs,
       ...
     }:
@@ -32,10 +31,6 @@
         # honour it. A card short on video memory can fail allocations.
         moduleParams.nvidia.NVreg_RegistryDwords = "RMDisableNoncontigAlloc=1";
 
-        # Keeps the driver loaded with no client, so the power limit
-        # (nvidia-power-limit) holds until gamescope starts.
-        nvidiaPersistenced = true;
-
         # The RTX 3080, on NVIDIA's open kernel modules, which Turing and
         # later cards take. Unfree, so cache.nixos.org doesn't have them:
         # each new kernel or driver builds them here.
@@ -64,24 +59,47 @@
       # Patch 0005's GBM scanout, off unless asked for (programs.gamescope).
       programs.steam.gamescopeSession.env.GAMESCOPE_NVIDIA_GBM_SCANOUT = "1";
 
+      # The card's power, clocks and temperature, through NVML and NvAPI:
+      # LACT's daemon applies these at start and whenever the file changes.
+      # Not its fan control, as the GPU's fans are on the board
+      # (fan-control.nix).
+      services.lact = {
+        enable = true;
+
+        settings = {
+          daemon = {
+            admin_group = "wheel";
+            log_level = "info";
+          };
+
+          # Keyed by PCI device and subsystem IDs and slot.
+          gpus."10DE:2206-1043:87B0-0000:08:00.0" = {
+            max_core_clock = 1800;
+            min_core_clock = 210;
+
+            # A mild undervolt, to start from: the curve 100 MHz up and
+            # the core capped at 1800 MHz (stock boost is about 1900 to
+            # 1950), so it reaches its top clock at a lower voltage. A
+            # crash or Xid error in a game means too far.
+            gpu_clock_offsets."0" = 100;
+
+            # The temperature it throttles at, below the stock 83 °C:
+            # Afterburner's temp limit, as a net under the fan curves.
+            nvidia_thermal_options.target_temperature = 80;
+
+            # Of its 340 W default: cooler and quieter for a few percent of
+            # speed.
+            power_cap = 280.0;
+          };
+
+          # The current schema, so it never tries to migrate this file,
+          # which it can't write.
+          version = 7;
+        };
+      };
+
       # Loads the NVIDIA driver; no X server runs (gamescope draws straight
       # to the display).
       services.xserver.videoDrivers = [ "nvidia" ];
-
-      # The card's power limit, in place of a temperature target, which
-      # GeForce cards don't take on Linux. 280 W of its 340 W default:
-      # cooler and quieter for a few percent of speed.
-      systemd.services.nvidia-power-limit = {
-        after = [ "nvidia-persistenced.service" ];
-        description = "Set the GPU's power limit";
-        requires = [ "nvidia-persistenced.service" ];
-        wantedBy = [ "multi-user.target" ];
-
-        serviceConfig = {
-          ExecStart = "${lib.getExe' config.hardware.nvidia.package.bin "nvidia-smi"} --power-limit=280";
-          RemainAfterExit = true;
-          Type = "oneshot";
-        };
-      };
     };
 }
