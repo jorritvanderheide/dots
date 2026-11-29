@@ -29,8 +29,17 @@
         packages = [ pkgs.coolercontrol.coolercontrold ];
 
         services.coolercontrold = {
-          environment.CC_PORT = toString port;
           wantedBy = [ "multi-user.target" ];
+
+          # On every interface, which the firewall narrows to the tailnet.
+          # Not the tailnet address itself, which tailscaled may not have
+          # set up yet when this starts. Here, as its first start writes
+          # localhost to its config file, which these take precedence over.
+          environment = {
+            CC_HOST_IP4 = "0.0.0.0";
+            CC_HOST_IP6 = "::";
+            CC_PORT = toString port;
+          };
         };
       };
     };
