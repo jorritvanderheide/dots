@@ -13,6 +13,9 @@
       # The ROG Strix B550-I's fan headers, on its Nuvoton chip, which
       # nct6775 drives through ASUS's WMI interface on this board. Not
       # loaded by itself: without it no fan can be set (fan-control.nix).
+      # nct6798's fan1 runs the Noctuas on the deshrouded GPU and fan2 the
+      # CPU cooler, the only fans in the case; the GPU's own fan header and
+      # the board's other headers are empty.
       boot.kernelModules = [ "nct6775" ];
 
       # Steam's UI in gamescope showed coloured blocks, stale regions and
