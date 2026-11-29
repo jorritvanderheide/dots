@@ -10,7 +10,7 @@
       ...
     }:
     let
-      inherit (inputs.self.lib.site.hosts) dapple;
+      inherit (inputs.self.lib.site.hosts) clavileno dapple;
     in
     {
       config = {
@@ -22,6 +22,14 @@
 
               settings = {
                 "*" = { };
+
+                # Tailnet only: it opens SSH nowhere else (ssh-server.nix).
+                "clavileno" = {
+                  connectTimeout = 10;
+                  hostname = clavileno.tailnetIp;
+                  strictHostKeyChecking = "yes";
+                  user = "nixos";
+                };
 
                 "dapple" = {
                   hostname = dapple.tailnetIp;
@@ -59,6 +67,15 @@
         ];
 
         programs.ssh = {
+          knownHosts.clavileno = {
+            publicKey = clavileno.hostKey;
+
+            hostNames = [
+              "clavileno"
+              clavileno.tailnetIp
+            ];
+          };
+
           knownHosts.dapple = {
             publicKey = dapple.hostKey;
 
