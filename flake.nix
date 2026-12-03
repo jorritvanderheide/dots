@@ -3,7 +3,6 @@
 
   inputs = {
     import-tree.url = "github:vic/import-tree";
-    nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
     preservation.url = "github:nix-community/preservation";
 
     # A commit, so nupdate doesn't move it: comin runs as root and picks
@@ -33,7 +32,7 @@
 
     home-manager = {
       inputs.nixpkgs.follows = "nixpkgs";
-      url = "github:nix-community/home-manager";
+      url = "github:nix-community/home-manager/release-26.11";
     };
 
     # pre-commit only serves its checks.
@@ -64,6 +63,11 @@
     # doesn't build insecure packages, so Zotero would build from source
     # here on most nixpkgs updates. Drop when Zotero moves to a newer ESR.
     nixpkgs-zotero.url = "github:nixos/nixpkgs/4975466d324710c576dc11ad614684e6bd8cad8e";
+
+    # A release, moved to the next one by hand once its branch exists, with
+    # home-manager's of the same name. Never an older one: services migrate
+    # their databases on start, and an older version may not read them.
+    nixpkgs.url = "github:nixos/nixpkgs/nixos-26.11";
 
     # Only its module: dapple builds each site itself, from the site's
     # repository and with the nixpkgs that repository's lock pins

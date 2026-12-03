@@ -15,7 +15,7 @@ This config is a modular approach to managing my personal laptop and home server
 
 <br/>
 
-![NixOS unstable](https://img.shields.io/badge/NixOS-unstable-5277c3?style=flat-square&logo=nixos&logoColor=white)
+![NixOS 26.11](https://img.shields.io/badge/NixOS-26.11-5277c3?style=flat-square&logo=nixos&logoColor=white)
 ![Hosts: rocinante, dapple and clavileno](https://img.shields.io/badge/hosts-rocinante%20%7C%20dapple%20%7C%20clavileno-5277c3?style=flat-square)
 ![flake-parts and import-tree](https://img.shields.io/badge/built%20with-flake--parts%20%2B%20import--tree-5277c3?style=flat-square)
 

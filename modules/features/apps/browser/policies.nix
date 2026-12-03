@@ -186,7 +186,7 @@
                   Alias = "@np";
                   IconURL = "https://wiki.nixos.org/favicon.ico";
                   Name = "Nix packages";
-                  URLTemplate = "https://search.nixos.org/packages?channel=unstable&query={searchTerms}";
+                  URLTemplate = "https://search.nixos.org/packages?channel=26.11&query={searchTerms}";
                 }
                 {
                   Alias = "@ng";
