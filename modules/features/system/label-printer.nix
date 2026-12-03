@@ -76,6 +76,10 @@ _: {
           }
         ];
 
+        # nixpkgs' CUPS module turns it on, and nothing here needs colour
+        # management: the label printer prints black only.
+        services.colord.enable = false;
+
         services.printing = {
           enable = true;
           drivers = [ pkgs.ptouch-driver ];
