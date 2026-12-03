@@ -292,11 +292,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1793297082,
-        "narHash": "sha256-eggZ7bPw0AKg15RuHoiiCsu5FMfCtjjl8QyDPV4vKkQ=",
+        "lastModified": 1796278613,
+        "narHash": "sha256-08Pks64IwsljvXoU2Vy3g0EvMdlkzdhccRb7u32c6pA=",
         "ref": "refs/heads/main",
-        "rev": "699875c73d37c3ca395eb0824dec6d64ae7216e3",
-        "revCount": 14,
+        "rev": "b0735761ecdf3e120dc24133bbf157c856f9e3bc",
+        "revCount": 15,
         "type": "git",
         "url": "https://codeberg.org/BW20/small-press"
       },
