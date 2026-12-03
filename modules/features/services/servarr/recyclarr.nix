@@ -26,6 +26,18 @@
         sops.secrets.radarr_api_key = { };
         sops.secrets.sonarr_api_key = { };
 
+        # Which custom formats and profiles it made, so a run after a boot
+        # updates them instead of replacing them as strangers. Not backed up:
+        # a lost cache only costs one such run.
+        my.preservation.systemDirectories = [
+          {
+            directory = "/var/lib/recyclarr";
+            group = "recyclarr";
+            mode = "0700";
+            user = "recyclarr";
+          }
+        ];
+
         # Guide-backed profiles by `trash_id`, which pull the quality profile
         # and its custom format scores straight from TRaSH-Guides: Recyclarr
         # has no official `template:` includes.
