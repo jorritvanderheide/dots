@@ -47,11 +47,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795168368,
-        "narHash": "sha256-D35n2Q2v1KrlF9LS/pFl8Z3EBMJW6qvPw5q4HMbXXLg=",
+        "lastModified": 1796026689,
+        "narHash": "sha256-D95UsazXHYGv3cCKoiKAdkWttY+IewbtrCy1IB/b7rQ=",
         "owner": "nix-community",
         "repo": "disko",
-        "rev": "44761d4f745b95e037458a0e57133c5700c8e320",
+        "rev": "b4b178f363e2e301a6137d734414b1c0182690aa",
         "type": "github"
       },
       "original": {
@@ -67,11 +67,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1793576659,
-        "narHash": "sha256-V1h85lUaJBQoHFrB2vpXZOE0Ju1MYSnIpsehoVZYlDo=",
+        "lastModified": 1796169493,
+        "narHash": "sha256-Ljl9I/IJyDOIfWQtXod8f81JnDgc4HoveQrobekrtX4=",
         "owner": "hercules-ci",
         "repo": "flake-parts",
-        "rev": "ea2630b7470978622c7689a1ff75d2b389175399",
+        "rev": "63bf28d1422cb81de4e64a29cb4c7b92ca5d97fc",
         "type": "github"
       },
       "original": {
@@ -147,11 +147,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1792581668,
-        "narHash": "sha256-DCwjLwagOdAsGCm/IR6mMOzLOdJq2xeJYxEI3SNtJr4=",
+        "lastModified": 1796405518,
+        "narHash": "sha256-Wyo030bN+8Ci4mgEKWqYWM9InOlM8jQL8+S8CG4e5ws=",
         "ref": "refs/heads/main",
-        "rev": "6f9b762b5cff8717727cc4419d8c473b9c5fa826",
-        "revCount": 72,
+        "rev": "4c068e05b02541ea718d888a386eac1bfa81ddd6",
+        "revCount": 73,
         "type": "git",
         "url": "https://codeberg.org/BW20/new-leaf"
       },
@@ -167,11 +167,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795211946,
-        "narHash": "sha256-LodH0++UunNDQKi3ujeaEWQ6FfVvrxaVxDuacjzDY4M=",
+        "lastModified": 1796137493,
+        "narHash": "sha256-pXv3E8ei4Hsd1l3NottmyyRiLNwCrBXjzN39jmhu2Ms=",
         "owner": "nix-community",
         "repo": "nix-wrapper-modules",
-        "rev": "c35eea2a8bbc0d59c3ba124a1a846265b47cba13",
+        "rev": "435c4e34a9408a7d07dc9704f92ebea82b17862f",
         "type": "github"
       },
       "original": {
@@ -182,11 +182,11 @@
     },
     "nixpkgs": {
       "locked": {
-        "lastModified": 1796208495,
-        "narHash": "sha256-G8xrdE/SekvMGFcFUBT6yRhWtfuewfq9tCb70HiSy3k=",
+        "lastModified": 1796288735,
+        "narHash": "sha256-T8KUB70oTLD9fjeCP0yS2gNVD4FiVTParnFUtZy42oI=",
         "owner": "nixos",
         "repo": "nixpkgs",
-        "rev": "ddb397fda8b255035d717e1d2b9170f57a8edfc7",
+        "rev": "dd3cfcafd3168dacca0c76edcb40f60247041ade",
         "type": "github"
       },
       "original": {
@@ -293,11 +293,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796278613,
-        "narHash": "sha256-08Pks64IwsljvXoU2Vy3g0EvMdlkzdhccRb7u32c6pA=",
+        "lastModified": 1796405205,
+        "narHash": "sha256-PFRFdn6dCkjMc8kj8cwKn8rMs/DlmY5u/kq02chPJ4k=",
         "ref": "refs/heads/main",
-        "rev": "b0735761ecdf3e120dc24133bbf157c856f9e3bc",
-        "revCount": 15,
+        "rev": "61cdf1d2c6b117e9c0990d34290f13ef1a904d47",
+        "revCount": 16,
         "type": "git",
         "url": "https://codeberg.org/BW20/small-press"
       },
@@ -334,11 +334,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1794866654,
-        "narHash": "sha256-Y28AMB8lyKjASdJ0BVsR2AqR1cUsVuo8RVVpzHoECho=",
+        "lastModified": 1796303628,
+        "narHash": "sha256-iTiR9jR4eQz71CPCpaVSbSRzKqRfwcEDDriQ+GNHLio=",
         "owner": "Mic92",
         "repo": "sops-nix",
-        "rev": "7c637afdccdf9bcf35c4a2d67b58a77c1fd843a4",
+        "rev": "d797e27c9d03344ffafabb8552549441517b04df",
         "type": "github"
       },
       "original": {
@@ -354,11 +354,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795173499,
-        "narHash": "sha256-J8IYl3oEdctyvBgWr+/L01MY5Xm0TU4WXwZDccN5jjk=",
+        "lastModified": 1796276933,
+        "narHash": "sha256-E2C564piKu5af5zZVZh2xQjz/eH45Dj8o8xRGfzT5L0=",
         "owner": "numtide",
         "repo": "treefmt-nix",
-        "rev": "a0a97e31a897a3537eea5c49df4f8adaa83b3b37",
+        "rev": "6a8b297e5511e51b6da5b6c72de8ff85aba1dcaf",
         "type": "github"
       },
       "original": {
@@ -374,11 +374,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796232242,
-        "narHash": "sha256-fXZSXsoL/cyBAauE/AU+u7unrXQq27/VgbqOQ1hnoQI=",
+        "lastModified": 1796405617,
+        "narHash": "sha256-4xqaPr7H79QevCgV2WtISqo112Zc/KahdLA4iMYBL0Y=",
         "ref": "refs/heads/main",
-        "rev": "8b2857e8d871b489687877b377dba458a56ff13a",
-        "revCount": 477,
+        "rev": "7bae510274662d66fce5a13fea8490f187700b68",
+        "revCount": 478,
         "type": "git",
         "url": "https://codeberg.org/BW20/weinig-shell"
       },
@@ -416,11 +416,11 @@
         "nixpkgs": "nixpkgs_2"
       },
       "locked": {
-        "lastModified": 1795102390,
-        "narHash": "sha256-y9hoDPattL1761ct3elWyVY4pkfb5sqH+ZmVAYnVaNI=",
+        "lastModified": 1796246268,
+        "narHash": "sha256-veL9jq29OQ9Cy907RKUbzufXhKnu4N7dW5F58hOZfIk=",
         "owner": "54yyyu",
         "repo": "zotero-mcp",
-        "rev": "a33c76a28d20fa4b9615ed8d5e49998c3f59f73f",
+        "rev": "c0193115e6023de267fa6ff22ba69aefb5c3ca5c",
         "type": "github"
       },
       "original": {
