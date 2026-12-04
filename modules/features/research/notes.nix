@@ -6,6 +6,13 @@
       pkgs,
       ...
     }:
+    let
+      # Obsidian 1.15.1's main.js reads details.frame.origin in a webRequest
+      # handler, and Electron 44.11 and 45.4 hand it requests without a
+      # frame, so every launch throws "Cannot read properties of undefined
+      # (reading 'origin')". Electron 43 still runs it cleanly.
+      obsidian = pkgs.obsidian.override { electron = pkgs.electron_43; };
+    in
     {
       config = {
         home-manager.sharedModules = [
