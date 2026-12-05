@@ -77,6 +77,16 @@
         ];
       });
 
+      # The projector's EDID prefers 1080p, which gamescope takes unless
+      # told otherwise; it offers 3840x2160 too, but no 1440p. A game can
+      # still render at 1440p (its resolution in Steam), upscaled to this.
+      programs.steam.gamescopeSession.args = [
+        "-W"
+        "3840"
+        "-H"
+        "2160"
+      ];
+
       # The card's power, clocks and temperature, through NVML and NvAPI:
       # LACT's daemon applies these at start and whenever the file changes.
       # Not its fan control, as the GPU's fans are on the board
