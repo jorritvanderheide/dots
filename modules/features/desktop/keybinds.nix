@@ -325,7 +325,6 @@
             "a"
             "--"
             "zeditor"
-            "--new"
             "/etc/nixos"
           ];
         };
