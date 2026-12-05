@@ -42,7 +42,19 @@
 
         programs.steam = {
           enable = true;
-          gamescopeSession.enable = true;
+
+          gamescopeSession = {
+            enable = true;
+
+            # SteamOS mode, as on a Steam Deck: Steam's settings get the
+            # Bluetooth page, so a controller pairs from the couch.
+            # -gamepadui replaces nixpkgs' default -tenfoot.
+            steamArgs = [
+              "-gamepadui"
+              "-steamos3"
+              "-pipewire-dmabuf"
+            ];
+          };
         };
 
         # initial_session logs in once, at boot. When Steam exits (its own
