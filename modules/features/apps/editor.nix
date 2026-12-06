@@ -71,6 +71,12 @@ _: {
                   nixpkgs.expr = ''import (builtins.getFlake "/etc/nixos").inputs.nixpkgs { }'';
                   options.nixos.expr = ''(builtins.getFlake "/etc/nixos").nixosConfigurations.${config.networking.hostName}.options'';
                 };
+
+                # A cold start restores the last session even when given a
+                # path, so `zeditor /etc/nixos` from the keybind opened the
+                # last project too, in a second window. The launchpad lists
+                # recent projects instead.
+                restore_on_startup = "launchpad";
               };
             };
           }
