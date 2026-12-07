@@ -69,7 +69,6 @@
       systemd.services.thermal-log = {
         after = [ "lactd.service" ];
         description = "Log temperatures, power and fans";
-        wantedBy = [ "multi-user.target" ];
 
         serviceConfig = {
           ExecStart = lib.getExe log;
@@ -77,6 +76,10 @@
           Restart = "always";
           RestartSec = "15s";
         };
+
+        # Not multi-user.target: lactd starts after that, so with after
+        # lactd, systemd dropped this from boot to break the cycle.
+        wantedBy = [ "lactd.service" ];
       };
     };
 }
