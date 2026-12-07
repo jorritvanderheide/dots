@@ -77,14 +77,18 @@
         ];
       });
 
-      # The projector's EDID prefers 1080p, which gamescope takes unless
-      # told otherwise; it offers 3840x2160 too, but no 1440p. A game can
-      # still render at 1440p (its resolution in Steam), upscaled to this.
+      # 3840x2160 at 120 Hz, which the projector offers only on its HDMI 2
+      # input with EDID 2.1 and Projector Super Frame on; VRR (40 to 240 Hz)
+      # too. On HDMI 1 its EDID prefers 1080p and stops at 4K60, hence -W
+      # and -H. It has no 1440p mode, but a game can still render at 1440p
+      # (its resolution in Steam), upscaled to this.
       programs.steam.gamescopeSession.args = [
         "-W"
         "3840"
         "-H"
         "2160"
+        "-r"
+        "120"
       ];
 
       # The card's power, clocks and temperature, through NVML and NvAPI:
