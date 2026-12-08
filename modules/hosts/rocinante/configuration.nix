@@ -58,6 +58,7 @@
             my.power.laptop.enable = true;
             my.session.autologinuser = "jorrit";
             networking.hostName = "rocinante";
+            # services.nginx.enable = true;
             system.stateVersion = "26.05";
 
             my.compositor = {
