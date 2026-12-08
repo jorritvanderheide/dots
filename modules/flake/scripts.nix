@@ -18,8 +18,10 @@
           OFFSITE_PRUNE_FLAKE = "${inputs.self}";
 
           # Which snapshots to keep: a week of dailies, five weeklies, a
-          # year of monthlies.
-          OFFSITE_PRUNE_KEEP = "--keep-daily 7 --keep-weekly 5 --keep-monthly 12";
+          # year of monthlies. Per host, not restic's default of per host
+          # and paths, so snapshots of paths a host no longer backs up
+          # age out instead of staying as their own group's newest.
+          OFFSITE_PRUNE_KEEP = "--group-by host --keep-daily 7 --keep-weekly 5 --keep-monthly 12";
         };
 
         runtimeInputs = with pkgs; [
