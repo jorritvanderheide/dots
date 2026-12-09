@@ -48,6 +48,43 @@
           # in its Properties, under Compatibility.
           extraCompatPackages = [ pkgs.proton-ge-bin ];
 
+          # In SteamOS mode Steam asks SteamOS which OS branch it's on,
+          # every few seconds while its settings are open, and whether the
+          # BIOS and the Deck's dock have updates; missing here, each call
+          # left a "command not found" in the journal. These answer as
+          # Jovian-NixOS's stubs do: branch main, no updates. In Steam's
+          # environment, where /usr/bin is these packages'.
+          extraPackages = [
+            (pkgs.writeShellScriptBin "steamos-select-branch" ''
+              # -c: the current branch, -l: the branches there are. To
+              # switch to one, given by name, there's nothing to do.
+              case "''${1-}" in
+                -c | -l) echo main ;;
+              esac
+            '')
+            (pkgs.writeTextFile {
+              destination = "/bin/steamos-polkit-helpers/jupiter-biosupdate";
+              executable = true;
+              name = "jupiter-biosupdate";
+
+              text = ''
+                #!${pkgs.runtimeShell}
+                exit 0
+              '';
+            })
+            # 7: no update available.
+            (pkgs.writeTextFile {
+              destination = "/bin/steamos-polkit-helpers/jupiter-dock-updater";
+              executable = true;
+              name = "jupiter-dock-updater";
+
+              text = ''
+                #!${pkgs.runtimeShell}
+                exit 7
+              '';
+            })
+          ];
+
           gamescopeSession = {
             enable = true;
 
