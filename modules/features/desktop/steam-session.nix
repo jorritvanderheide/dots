@@ -27,6 +27,9 @@
       };
 
       config = {
+        # mangoapp, for gamescope's --mangoapp.
+        environment.systemPackages = [ pkgs.mangohud ];
+
         # The library, Steam's login and settings, and the saves and
         # settings of games that keep them outside Steam Cloud, which go
         # under .local/share or .config. A game that writes elsewhere in the
@@ -87,6 +90,11 @@
 
           gamescopeSession = {
             enable = true;
+
+            # The Performance Overlay in Steam's quick access menu: gamescope
+            # starts MangoHud's mangoapp, found on PATH, and gives Steam the
+            # file it writes the chosen level to.
+            args = [ "--mangoapp" ];
 
             # SteamOS mode, as on a Steam Deck: Steam's settings get the
             # Bluetooth page, so a controller pairs from the couch.
