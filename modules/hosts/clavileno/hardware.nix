@@ -133,5 +133,15 @@
       # Loads the NVIDIA driver; no X server runs (gamescope draws straight
       # to the display).
       services.xserver.videoDrivers = [ "nvidia" ];
+
+      # A new kernel or NVIDIA driver waits for the next boot. Switched to
+      # live, the driver's new libraries meet the old kernel module, and a
+      # game started before the reboot fails on the version mismatch. comin
+      # then deploys main with `boot` instead of `switch`, and skips
+      # testing-clavileno; `nixos-rebuild switch` refuses and says to boot.
+      system.switch.inhibitors = {
+        kernel = config.boot.kernelPackages.kernel.version;
+        nvidia = nvidia.version;
+      };
     };
 }
