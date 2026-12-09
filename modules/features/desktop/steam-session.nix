@@ -6,7 +6,7 @@
   # A console: Steam's Big Picture in gamescope, logged in at boot, with no
   # desktop behind it.
   flake.nixosModules.steam-session =
-    { config, ... }:
+    { config, pkgs, ... }:
     let
       cfg = config.my.steam-session;
 
@@ -42,6 +42,11 @@
 
         programs.steam = {
           enable = true;
+
+          # GloriousEggroll's Proton, with fixes Valve's doesn't have yet,
+          # such as codecs for some games' video cutscenes. Chosen per game
+          # in its Properties, under Compatibility.
+          extraCompatPackages = [ pkgs.proton-ge-bin ];
 
           gamescopeSession = {
             enable = true;
