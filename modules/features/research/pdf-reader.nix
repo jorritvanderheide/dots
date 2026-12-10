@@ -8,20 +8,19 @@
             ...
           }:
           {
-            # Okular rather than Papers, whose text rendered soft.
-            home.packages = [ pkgs.kdePackages.okular ];
+            home.packages = [ pkgs.papers ];
 
             xdg.mimeApps.defaultApplications = {
-              "application/pdf" = "okularApplication_pdf.desktop";
+              "application/pdf" = "org.gnome.Papers.desktop";
             };
           }
         )
       ];
 
       my.research.statePaths = [
-        # Per-document state Okular keeps outside the PDF itself: last page,
-        # zoom, and annotations.
-        ".local/share/okular"
+        # GVfs metadata, where Papers keeps the last page and zoom of each
+        # document. Annotations it writes into the PDF itself.
+        ".local/share/gvfs-metadata"
       ];
     };
   };
