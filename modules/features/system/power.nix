@@ -3,7 +3,6 @@
     {
       config,
       lib,
-      pkgs,
       ...
     }:
     let
@@ -51,8 +50,6 @@
         }
 
         (lib.mkIf cfg.laptop.enable {
-          hardware.system76.power-daemon.enable = true;
-
           boot.extraModprobeConfig = lib.concatStringsSep "\n" (
             lib.optionals (hasDriver "network_controller" "iwlwifi") [
               "options iwlwifi power_save=1"
@@ -74,13 +71,10 @@
             # thermald only handles Intel CPUs.
             thermald.enable = cpuVendor == "intel";
 
-            # system76-power does not react to AC plug/unplug on its own;
-            # switch profiles from udev. Coldplug at boot applies the right
-            # one on startup too.
-            udev.extraRules = ''
-              SUBSYSTEM=="power_supply", ATTR{type}=="Mains", ATTR{online}=="0", RUN+="${pkgs.system76-power}/bin/system76-power profile battery"
-              SUBSYSTEM=="power_supply", ATTR{type}=="Mains", ATTR{online}=="1", RUN+="${pkgs.system76-power}/bin/system76-power profile balanced"
-            '';
+            # Its power-profiles-daemon API is what the shell's power
+            # profile switch uses. On battery, balanced becomes TuneD's
+            # balanced-battery by itself (ppdSettings.battery).
+            tuned.enable = true;
           };
         })
 
