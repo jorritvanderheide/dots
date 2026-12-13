@@ -303,6 +303,7 @@ all of them.
 | Calibre-Web | `books` | E-books, synced to a Kobo |
 | Radicale | `contacts` | Contacts and calendars |
 | File Browser | `files` | rocinante's synced `~/Documents`, in the browser |
+| Kimai | `hours` | Hours per customer and project, and the invoices made from them |
 | Home Assistant | `home` | IoT in the home |
 | New Leaf | `cv` | CV editor, with public share links |
 | Blog | bare domain | My blog, public; dapple builds it from every push to its repository |

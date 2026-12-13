@@ -74,14 +74,20 @@
 
         # Every database of whichever services turn PostgreSQL on (Immich)
         # lives here; declared once, so no two services claim it.
-        my.preservation.systemDirectories = lib.mkIf config.services.postgresql.enable [
-          {
+        my.preservation.systemDirectories =
+          lib.optional config.services.postgresql.enable {
             directory = "/var/lib/postgresql";
             group = "postgres";
             mode = "0750";
             user = "postgres";
           }
-        ];
+          # The same for MariaDB's (Kimai).
+          ++ lib.optional config.services.mysql.enable {
+            directory = config.services.mysql.dataDir;
+            group = "mysql";
+            mode = "0700";
+            user = "mysql";
+          };
 
         preservation = {
           enable = true;

@@ -26,6 +26,7 @@
         immich
         ingress
         jellyfin
+        kimai
         nix-cache
         new-leaf
         ntfy
