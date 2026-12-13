@@ -115,8 +115,17 @@
             enableStrictShellChecks = false;
 
             # On top of nixpkgs' own. Not MemoryDenyWriteExecute: PCRE2's
-            # JIT.
-            serviceConfig = inputs.self.lib.sandbox // inputs.self.lib.restartAlways;
+            # JIT. @chown after the denies: mysql_install_db, in preStart,
+            # chowns the data directory to mysql, which it already is. Not
+            # PrivateUsers: unix_socket logins go by the client's uid,
+            # which every other user's becomes in its namespace.
+            serviceConfig =
+              inputs.self.lib.sandbox
+              // inputs.self.lib.restartAlways
+              // {
+                PrivateUsers = false;
+                SystemCallFilter = inputs.self.lib.sandbox.SystemCallFilter ++ [ "@chown" ];
+              };
           };
         };
       };
