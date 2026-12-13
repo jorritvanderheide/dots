@@ -18,9 +18,17 @@
       dump = "${config.services.mysqlBackup.location}/${db}.gz";
       db = config.services.kimai.sites.${domain}.database.name;
       stateDir = "/var/lib/kimai/${domain}";
+
+      invoiceDocuments = pkgs.runCommand "kimai-invoice-documents" { } ''
+        mkdir $out
+        substitute ${pkgs.kimai}/share/php/kimai/templates/invoice/renderer/default.pdf.twig $out/kor.pdf.twig \
+          --replace-fail "{% if taxRow['show'] %}" "{% if taxRow['show'] and taxRow['rate'] > 0 %}"
+      '';
     in
     {
       config = {
+        services.kimai.sites.${domain} = { };
+
         my.gatus.endpoints.kimai = {
           group = "productivity";
           url = "https://${domain}/en/login";
@@ -63,17 +71,6 @@
           }
         ];
 
-        # Kimai's own PDF design, without the 0% VAT row a template with no
-        # VAT still prints: under the KOR an invoice shows no VAT at all.
-        # The template's design "kor".
-        services.kimai.sites.${domain}.settings.kimai.invoice.documents = [
-          (pkgs.runCommand "kimai-invoice-documents" { } ''
-            mkdir $out
-            substitute ${pkgs.kimai}/share/php/kimai/templates/invoice/renderer/default.pdf.twig $out/kor.pdf.twig \
-              --replace-fail "{% if taxRow['show'] %}" "{% if taxRow['show'] and taxRow['rate'] > 0 %}"
-          '')
-        ];
-
         # Kimai and the dump log in over the socket (unix_socket), so
         # MariaDB needs no port, not even on localhost.
         services.mysql.settings.mysqld.skip-networking = true;
@@ -105,6 +102,10 @@
           "kimai-init-${domain}" = {
             enableStrictShellChecks = false;
 
+            # Its cache:clear, for a new design: Twig keeps compiled
+            # templates by path, which stays the same.
+            restartTriggers = [ invoiceDocuments ];
+
             # A deploy only restarts active units, and a oneshot that has
             # exited isn't: without this, a new Kimai or local.yaml would
             # run on the old cache and schema until the next boot.
@@ -128,6 +129,12 @@
               };
           };
         };
+
+        # Kimai's own PDF design, without the 0% VAT row a template with no
+        # VAT still prints: under the KOR an invoice shows no VAT at all.
+        # The template's design "kor". In var/invoices, Kimai's default:
+        # its templates load only from under its own directory.
+        systemd.tmpfiles.rules = [ "L+ ${stateDir}/invoices - - - - ${invoiceDocuments}" ];
       };
     };
 }
