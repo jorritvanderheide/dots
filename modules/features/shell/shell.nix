@@ -51,6 +51,27 @@
                 nix run nixpkgs#$argv[1] -- $argv[2..]
               '';
 
+              # Commits the lock update on its own and pushes it, which
+              # deploys it. It starts from an empty change right on main, so
+              # nothing else rides along.
+              functions.nupdate = ''
+                check-yubikey; or return 1
+                check-clean; or return 1
+                if test -z "$(jj -R /etc/nixos log -r '@- & main' --no-graph -T 'change_id' 2>/dev/null)"
+                  echo "/etc/nixos's working copy isn't on main. Move it there first: jj new main." >&2
+                  return 1
+                end
+                nix flake update --flake /etc/nixos; or return 1
+                if test -z "$(jj -R /etc/nixos log -r '@ & ~empty()' --no-graph -T 'change_id')"
+                  echo "The inputs are already up to date."
+                  return 0
+                end
+                jj -R /etc/nixos describe -m "update: flake"
+                and jj -R /etc/nixos bookmark set main -r @
+                and jj -R /etc/nixos new
+                and jj -R /etc/nixos git push --bookmark main
+              '';
+
               interactiveShellInit = builtins.concatStringsSep "\n" [
                 "set -g fish_greeting"
                 ''
@@ -99,7 +120,6 @@
                 "nrollback" = "nh os rollback";
                 "nsearch" = "nh search";
                 "ntest" = "check-yubikey; and nh os test /etc/nixos --hostname (hostname) --no-nom";
-                "nupdate" = "pushd /etc/nixos && nix flake update && popd";
 
                 # comin restarts itself only after its own deploys, so after
                 # this one it would keep its old config, signers included.

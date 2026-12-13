@@ -263,7 +263,7 @@ The shell aliases are defined in `modules/features/shell/shell.nix`.
 | `ntest` | Switch without making it the boot default (YubiKey in); fine on uncommitted changes |
 | `nbuild` | Build only |
 | `nrollback` | Go back to the previous generation |
-| `nupdate` | Update `flake.lock` |
+| `nupdate` | Update `flake.lock`, commit it as `update: flake` and push it, which deploys it (YubiKey in, working copy an empty change on `main`) |
 | `nix fmt` | Format everything (nix-order, nixfmt, deadnix, statix, shfmt, ruff) |
 | `nix flake check` | Build every host and run the formatting and lint checks |
 | `nix develop` | A shell with sops, age and the YubiKey plugin, set to the plugged-in YubiKey's identity unless `SOPS_AGE_KEY_FILE` already is |
