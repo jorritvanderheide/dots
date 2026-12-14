@@ -33,5 +33,10 @@
 
       # VA-API video decoding on the Iris Xe GPU.
       hardware.graphics.extraPackages = [ pkgs.intel-media-driver ];
+
+      # The touchscreen: libinput, and so niri and the greeter, ignore it.
+      services.udev.extraRules = ''
+        ACTION=="add|change", KERNEL=="event*", ATTRS{name}=="CSW1322:00 3558:14FD", ENV{LIBINPUT_IGNORE_DEVICE}="1"
+      '';
     };
 }
