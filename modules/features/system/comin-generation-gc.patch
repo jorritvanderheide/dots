@@ -1,0 +1,214 @@
+From bd7e8d3fcad76e1a7495c94f60844ddbf0dcf091 Mon Sep 17 00:00:00 2001
+From: dtvillafana <82293276+dtvillafana@users.noreply.github.com>
+Date: Sat, 21 Nov 2026 12:48:52 -0600
+Subject: [PATCH] store: keep last created generation from GC before eval
+ starts
+
+When a new commit arrives while a previous generation is evaluating or
+building, Manager.FetchAndBuild creates a new generation and calls
+Builder.Eval. Builder.Eval calls Builder.Stop first, which waits for the
+preempted evaluation or build to finish and call GenerationEvalFinished
+or GenerationBuildFinished. Both run generationsGC(), which previously
+removed the newly created generation before GenerationEvalStarted could
+mark it as lastEvalStarted, leaving the commit stuck until another
+commit or restart.
+
+Track lastCreated on Store, protect NewGeneration with s.mu (returning a
+cloned copy), and retain lastCreated in generationsGC until superseded
+by a newer generation.
+
+Fixes #224
+---
+ internal/builder/builder_test.go | 19 +++++-----
+ internal/store/generation.go     | 22 +++++++-----
+ internal/store/store.go          |  5 +++
+ internal/store/store_test.go     | 59 ++++++++++++++++++++++++++++++++
+ 4 files changed, 88 insertions(+), 17 deletions(-)
+
+diff --git a/internal/builder/builder_test.go b/internal/builder/builder_test.go
+index 7300a4af..58ec75ad 100644
+--- a/internal/builder/builder_test.go
++++ b/internal/builder/builder_test.go
+@@ -186,24 +186,25 @@ func TestBuilderPreemption(t *testing.T) {
+ 	eMock := NewExecutorMock(false)
+ 	b := New(s, eMock, bk, "", "", "", "", false, 5*time.Second, 5*time.Second, 0, 30*time.Second, "")
+ 	generation1 := s.NewGeneration("", "", "", &protobuf.GitRepositoryStatus{SelectedCommitId: "commit-1"}, 0)
+-	_ = b.Eval(t.Context(), &generation1)
++	assert.Nil(t, b.Eval(t.Context(), &generation1))
+ 	assert.True(t, b.isEvaluating.Load())
+ 	assert.EventuallyWithT(t, func(c *assert.CollectT) {
+ 		g, _ := b.store.GenerationGet(b.GenerationUuid)
+ 		assert.Equal(c, "commit-1", g.Source.GetGit().SelectedCommitId)
+ 	}, 2*time.Second, 100*time.Millisecond)
+ 
+-	// Wait for the first evaluation to finish to avoid GC removing generation2
+-	eMock.evalDone <- struct{}{}
+-	<-b.EvaluationDone
+-
++	// Preempt the running evaluation with a newer generation.
+ 	generation2 := s.NewGeneration("", "", "", &protobuf.GitRepositoryStatus{SelectedCommitId: "commit-2"}, 0)
+-	_ = b.Eval(t.Context(), &generation2)
++	assert.Nil(t, b.Eval(t.Context(), &generation2))
+ 	assert.True(t, b.isEvaluating.Load())
+ 	assert.EventuallyWithT(t, func(c *assert.CollectT) {
+-		g, _ := b.store.GenerationGet(b.GenerationUuid)
++		g, err := b.store.GenerationGet(b.GenerationUuid)
++		assert.Nil(c, err)
+ 		assert.Equal(c, "commit-2", g.Source.GetGit().SelectedCommitId)
+ 	}, 2*time.Second, 100*time.Millisecond)
++	g1, err := b.store.GenerationGet(generation1.Uuid)
++	assert.Nil(t, err)
++	assert.Equal(t, store.EvalCanceled.String(), g1.EvalStatus)
+ }
+ 
+ func TestBuilderStop(t *testing.T) {
+@@ -301,7 +302,9 @@ func TestBuilderPreemptedBuildIsCanceledNotFailed(t *testing.T) {
+ 
+ 	// A newer commit lands while commit-1 is still building.
+ 	generation2 := s.NewGeneration("", "", "", &protobuf.GitRepositoryStatus{SelectedCommitId: "commit-2"}, 0)
+-	_ = b.Eval(ctx, &generation2)
++	assert.Nil(t, b.Eval(ctx, &generation2))
++	assert.True(t, b.isEvaluating.Load())
++	assert.Equal(t, generation2.Uuid, b.GenerationUuid)
+ 
+ 	assert.EventuallyWithT(t, func(c *assert.CollectT) {
+ 		g, err := b.store.GenerationGet(gUUID)
+diff --git a/internal/store/generation.go b/internal/store/generation.go
+index eed874ad..ee6121a9 100644
+--- a/internal/store/generation.go
++++ b/internal/store/generation.go
+@@ -112,7 +112,7 @@ func StringToBuildStatus(statusStr string) BuildStatus {
+ 	}
+ }
+ 
+-func (s *Store) NewGeneration(hostname, repositoryDir, systemAttr string, rs *protobuf.GitRepositoryStatus, buildAttemptsLimit int) (g protobuf.Generation) {
++func (s *Store) NewGeneration(hostname, repositoryDir, systemAttr string, rs *protobuf.GitRepositoryStatus, buildAttemptsLimit int) protobuf.Generation {
+ 	// Find the selected remote URL
+ 	selectedRemoteUrl := ""
+ 	for _, remote := range rs.Remotes {
+@@ -122,8 +122,8 @@ func (s *Store) NewGeneration(hostname, repositoryDir, systemAttr string, rs *pr
+ 		}
+ 	}
+ 
+-	g = protobuf.Generation{
+-		Uuid:   uuid.New().String(),
++	g := &protobuf.Generation{
++		Uuid: uuid.New().String(),
+ 		Source: &protobuf.Source{
+ 			Source: &protobuf.Source_Git{
+ 				Git: &protobuf.Git{
+@@ -142,13 +142,17 @@ func (s *Store) NewGeneration(hostname, repositoryDir, systemAttr string, rs *pr
+ 				},
+ 			},
+ 		},
+-		EvalStatus:   EvalInit.String(),
+-		BuildStatus: BuildInit.String(),
+-		AttemptNumber: 0,
++		EvalStatus:         EvalInit.String(),
++		BuildStatus:        BuildInit.String(),
++		AttemptNumber:      0,
+ 		BuildAttemptsLimit: int32(buildAttemptsLimit),
+ 	}
+-	s.persisted.Generations = append(s.persisted.Generations, &g)
+-	return
++
++	s.mu.Lock()
++	defer s.mu.Unlock()
++	s.persisted.Generations = append(s.persisted.Generations, g)
++	s.lastCreated = g
++	return *(proto.CloneOf(g))
+ }
+ 
+ func GenerationShow(g *protobuf.Generation) {
+@@ -200,7 +204,7 @@ func GenerationShow(g *protobuf.Generation) {
+ func (s *Store) generationsGC() {
+ 	alive := make([]*protobuf.Generation, 0)
+ 	for _, g := range s.persisted.Generations {
+-		if g == s.lastEvalStarted || g == s.lastEvalFinished || g == s.lastBuildStarted || g == s.lastBuildFinished {
++		if g == s.lastCreated || g == s.lastEvalStarted || g == s.lastEvalFinished || g == s.lastBuildStarted || g == s.lastBuildFinished {
+ 			alive = append(alive, g)
+ 		}
+ 	}
+diff --git a/internal/store/store.go b/internal/store/store.go
+index b5c3a3be..482cba99 100644
+--- a/internal/store/store.go
++++ b/internal/store/store.go
+@@ -24,6 +24,11 @@ type Store struct {
+ 	successfulCapacity int
+ 	anyCapacity        int
+ 
++	// lastCreated is the most recently created generation, kept by
++	// generationsGC until a newer one is created so that a preempted
++	// evaluation or build finishing does not collect it before
++	// GenerationEvalStarted runs.
++	lastCreated       *protobuf.Generation
+ 	lastEvalStarted   *protobuf.Generation
+ 	lastEvalFinished  *protobuf.Generation
+ 	lastBuildStarted  *protobuf.Generation
+diff --git a/internal/store/store_test.go b/internal/store/store_test.go
+index 90422bed..60198ab4 100644
+--- a/internal/store/store_test.go
++++ b/internal/store/store_test.go
+@@ -304,3 +304,62 @@ func TestGenerationBuildErrorIsAFailure(t *testing.T) {
+ 	assert.Nil(t, err)
+ 	assert.Equal(t, BuildFailed.String(), got.BuildStatus)
+ }
++
++func TestNewGenerationSurvivesPreemptedEvalGC(t *testing.T) {
++	tmp := t.TempDir()
++	bk := broker.New()
++	bk.Start()
++	s, err := New(bk, tmp+"/state.json", tmp+"/gcroots", 2, 2, 5)
++	assert.Nil(t, err)
++
++	running := s.NewGeneration("host", "", "", &protobuf.GitRepositoryStatus{SelectedCommitId: "commit-1"}, 0)
++	assert.Nil(t, s.GenerationEvalStarted(running.Uuid))
++
++	next := s.NewGeneration("host", "", "", &protobuf.GitRepositoryStatus{SelectedCommitId: "commit-2"}, 0)
++	// The preempted evaluation finishes and triggers generationsGC before
++	// GenerationEvalStarted is called for next.
++	assert.Nil(t, s.GenerationEvalFinished(running.Uuid, "", "", "", context.Canceled))
++
++	assert.Nil(t, s.GenerationEvalStarted(next.Uuid))
++}
++
++func TestNewGenerationSurvivesPreemptedBuildGC(t *testing.T) {
++	tmp := t.TempDir()
++	bk := broker.New()
++	bk.Start()
++	s, err := New(bk, tmp+"/state.json", tmp+"/gcroots", 2, 2, 5)
++	assert.Nil(t, err)
++
++	running := s.NewGeneration("host", "", "", &protobuf.GitRepositoryStatus{SelectedCommitId: "commit-1"}, 0)
++	assert.Nil(t, s.GenerationEvalStarted(running.Uuid))
++	assert.Nil(t, s.GenerationEvalFinished(running.Uuid, "drv", "out", "", nil))
++	assert.Nil(t, s.GenerationBuildStart(running.Uuid, "need to be built"))
++
++	next := s.NewGeneration("host", "", "", &protobuf.GitRepositoryStatus{SelectedCommitId: "commit-2"}, 0)
++	// The preempted build finishes and triggers generationsGC before
++	// GenerationEvalStarted is called for next.
++	assert.Nil(t, s.GenerationBuildFinished(running.Uuid, context.Canceled))
++
++	assert.Nil(t, s.GenerationEvalStarted(next.Uuid))
++}
++
++func TestSupersededNewGenerationIsGarbageCollected(t *testing.T) {
++	tmp := t.TempDir()
++	bk := broker.New()
++	bk.Start()
++	s, err := New(bk, tmp+"/state.json", tmp+"/gcroots", 2, 2, 5)
++	assert.Nil(t, err)
++
++	running := s.NewGeneration("host", "", "", &protobuf.GitRepositoryStatus{SelectedCommitId: "commit-1"}, 0)
++	assert.Nil(t, s.GenerationEvalStarted(running.Uuid))
++
++	superseded := s.NewGeneration("host", "", "", &protobuf.GitRepositoryStatus{SelectedCommitId: "commit-2"}, 0)
++	latest := s.NewGeneration("host", "", "", &protobuf.GitRepositoryStatus{SelectedCommitId: "commit-3"}, 0)
++
++	assert.Nil(t, s.GenerationEvalFinished(running.Uuid, "", "", "", context.Canceled))
++
++	_, err = s.GenerationGet(superseded.Uuid)
++	assert.Error(t, err)
++
++	assert.Nil(t, s.GenerationEvalStarted(latest.Uuid))
++}

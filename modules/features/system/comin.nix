@@ -133,6 +133,15 @@
             unix_socket_mode = "0700";
           };
 
+          # A commit that comes in while the one before it still builds is
+          # never deployed: its generation is garbage collected before its
+          # evaluation starts, and comin sits idle until restarted
+          # (nlewo/comin#224). The patch is the fix's PR, #236; drop it once
+          # that is in our lock.
+          package = inputs.comin.packages.${pkgs.stdenv.hostPlatform.system}.comin.overrideAttrs (old: {
+            patches = (old.patches or [ ]) ++ [ ./comin-generation-gc.patch ];
+          });
+
           remotes = [
             {
               name = "codeberg";
