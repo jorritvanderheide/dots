@@ -93,6 +93,22 @@
           }
         ];
 
+        # The openexr bindings don't build on 26.11 (scikit-build-core 1.0.2,
+        # openexr 3.5.4 needs 1.1.1), and pillow-jxl-plugin, which immich-ml
+        # needs, only uses them in its tests. Drop once NixOS/nixpkgs#601466
+        # is in our lock.
+        nixpkgs.overlays = [
+          (_final: prev: {
+            pythonPackagesExtensions = prev.pythonPackagesExtensions ++ [
+              (_pyfinal: pyprev: {
+                pillow-jxl-plugin = pyprev.pillow-jxl-plugin.overridePythonAttrs {
+                  doCheck = false;
+                };
+              })
+            ];
+          })
+        ];
+
         services.immich = {
           inherit port;
           enable = true;
