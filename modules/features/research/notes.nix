@@ -40,7 +40,6 @@
                   } $out/bin/obsidian
                 '';
               })
-              zettlr
               # Due Credit exports vault notes through it.
               pandoc
               # The PDF engines pandoc shells out to: xelatex for Due Credit, and
@@ -54,11 +53,9 @@
           }
         ];
 
-        # The vault itself, the list of vaults that points Obsidian at it, and
-        # Zettlr's settings and open workspaces.
+        # The vault itself, and the list of vaults that points Obsidian at it.
         my.research.statePaths = [
           ".config/obsidian"
-          ".config/Zettlr"
           config.my.research.vaultPath
         ];
       };
