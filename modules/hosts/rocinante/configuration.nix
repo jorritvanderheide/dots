@@ -44,7 +44,6 @@
         password-manager
         photo-editor
         terminal
-        video-editor
 
         # Hardware
         rocinante-hardware
