@@ -32,6 +32,7 @@
         ntfy
         pubhubs-preview
         servarr
+        stw-demo
         syncthing
         vault
         vaultwarden

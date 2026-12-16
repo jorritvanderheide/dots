@@ -309,6 +309,7 @@ all of them.
 | Blog | bare domain | My blog, public; dapple builds it from every push to its repository |
 | Jeltje's blog | `jeltje` | Jeltje's blog, public, built the same way from its own repository |
 | PubHubs preview | `pubhubs` | The new PubHubs website, public; temporary, and copied over by hand |
+| STW demo | `stw` | The Sphere Transgression Watch redesign, public; temporary, and copied over by hand |
 | Gatus | `status` | Monitoring of all of the above |
 | ntfy | `alerts` | Gatus's alerts, to the phone's ntfy app and rocinante's desktop |
 
@@ -341,7 +342,7 @@ notification.
 ## 6 Network exposure
 
 **From the internet**, the router forwards 443/tcp and 3478/udp to dapple.
-There, six things are served, at names that point straight at the home
+There, seven things are served, at names that point straight at the home
 address (DNS at deSEC, no proxy, so TLS ends on dapple):
 
 - **Headscale** at `vpn`: the control protocol, the DERP relay and its STUN,
@@ -355,14 +356,15 @@ address (DNS at deSEC, no proxy, so TLS ends on dapple):
   a token and a rate limit.
 - **Jeltje's blog** at `jeltje`: the same, from its own repository.
 - **The PubHubs preview** at `pubhubs`: static pages, marked noindex.
+- **The STW demo** at `stw`: static pages, marked noindex.
 
 `kobo` answers too, but with a 403 on `/kobo/`, as its sync API is for the
 LAN subnet only, and a 404 on anything else. A name no vhost claims gets no
 certificate and no answer.
 
 **From the tailnet**, every service in [section 5](#5-services-on-dapple)
-but Headscale, the blogs and the PubHubs preview, over HTTPS on
-dapple's tailnet address. Those four answer only at the public address,
+but Headscale, the blogs, the PubHubs preview and the STW demo, over HTTPS
+on dapple's tailnet address. Those five answer only at the public address,
 like any visitor's. SSH, Syncthing (22000/tcp) and the home LAN (through
 dapple's subnet route) only from the devices the
 [access policy](modules/features/services/headscale/headscale-policy.hujson)
