@@ -6,8 +6,8 @@
   # Voice memos from my phone, as notes in the vault. Syncthing-Fork sends
   # its memo folder to the inbox, send-only, over the tailnet. For each new
   # recording, whisper.cpp transcribes it on the GPU, a note with the
-  # transcript goes into the vault's Notes/, where Loose Ends marks it
-  # inbox, and the recording is copied to the archive, which syncs to
+  # transcript goes into the vault's Notes/ as a record, where Loose Ends
+  # marks it inbox until it is filed, and the recording is copied to the archive, which syncs to
   # rocinante's ~/Audio/Voice memos (site.voiceMemos), from where the note
   # plays it. Only a folder for memos, never the recorder's default one:
   # research recordings and transcripts don't go into the vault (its
@@ -134,7 +134,9 @@
                 done
                 # Obsidian makes an audio player of an embed only for a
                 # file in the vault, so an <audio> tag for one outside it.
-                printf '\n# %s\n\n<audio controls src="%s/%s"></audio>\n\n%s\n' "$title" "${recordings}" "''${name// /%20}" "$text" >"$note"
+                # A memo is a record, as the vault's Default template makes
+                # one: once filed, it is archived.
+                printf -- '---\ntags:\n  - type/record\n---\n\n# %s\n\n<audio controls src="%s/%s"></audio>\n\n%s\n' "$title" "${recordings}" "''${name// /%20}" "$text" >"$note"
               else
                 echo "No speech in $name, so no note" >&2
               fi
