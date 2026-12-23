@@ -23,15 +23,13 @@
           (
             { config, osConfig, ... }:
             {
-              # What stays on this laptop: Obsidian's window state, the
-              # snippet the theme writes (theming/obsidian.nix), Claude's
+              # What stays on this laptop: Obsidian's window state, Claude's
               # sessions and Obsidian's trash. And .git, which only dapple
               # has.
               home.file."${vaultPath}/.stignore".text = ''
                 .git
                 /.claude
                 /.claudian/sessions
-                /.obsidian/snippets/weinig-shell.css
                 /.obsidian/workspace*.json
                 /.trash
               '';
