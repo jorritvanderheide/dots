@@ -40,7 +40,7 @@
               '';
 
               # Builds another host's config too (`nbuild dapple`); every host
-              # is x86_64-linux, so it builds locally.
+              # but babieca is x86_64-linux, so it builds locally.
               functions.nbuild = ''
                 set -l host $argv[1]
                 test -n "$host"; or set host (hostname)

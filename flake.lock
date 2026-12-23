@@ -80,6 +80,24 @@
         "type": "github"
       }
     },
+    "flake-utils": {
+      "inputs": {
+        "systems": "systems"
+      },
+      "locked": {
+        "lastModified": 1731533236,
+        "narHash": "sha256-l0KFg5HjrsfsO/JpG+r7fRrqm12kzFHyUHqHCVpMMbI=",
+        "owner": "numtide",
+        "repo": "flake-utils",
+        "rev": "11707dc2f618dd54ca8739b309ec4fc024de578b",
+        "type": "github"
+      },
+      "original": {
+        "owner": "numtide",
+        "repo": "flake-utils",
+        "type": "github"
+      }
+    },
     "home-manager": {
       "inputs": {
         "nixpkgs": [
@@ -180,6 +198,28 @@
         "type": "github"
       }
     },
+    "nixos-fairphone-fp5": {
+      "inputs": {
+        "flake-utils": "flake-utils",
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1798045898,
+        "narHash": "sha256-6/kdm/0uuvYBnoJV9DncquO7mgEp0WILdXB84Mfznxo=",
+        "owner": "gian-reto",
+        "repo": "nixos-fairphone-fp5",
+        "rev": "5ee4d021bf2e3943e373f7d931411e939432565b",
+        "type": "github"
+      },
+      "original": {
+        "owner": "gian-reto",
+        "repo": "nixos-fairphone-fp5",
+        "rev": "5ee4d021bf2e3943e373f7d931411e939432565b",
+        "type": "github"
+      }
+    },
     "nixpkgs": {
       "locked": {
         "lastModified": 1797808816,
@@ -253,6 +293,7 @@
         "lanzaboote": "lanzaboote",
         "new-leaf": "new-leaf",
         "nix-wrapper-modules": "nix-wrapper-modules",
+        "nixos-fairphone-fp5": "nixos-fairphone-fp5",
         "nixpkgs": "nixpkgs",
         "nixpkgs-zotero": "nixpkgs-zotero",
         "preservation": "preservation",
@@ -344,6 +385,21 @@
       "original": {
         "owner": "Mic92",
         "repo": "sops-nix",
+        "type": "github"
+      }
+    },
+    "systems": {
+      "locked": {
+        "lastModified": 1681028828,
+        "narHash": "sha256-Vy1rq5AaRuLzOxct8nz4T6wlgyUR7zLU309k9mBC768=",
+        "owner": "nix-systems",
+        "repo": "default",
+        "rev": "da67096a3b9bf56a91d16901293e51ba5b49a27e",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nix-systems",
+        "repo": "default",
         "type": "github"
       }
     },

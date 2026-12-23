@@ -57,6 +57,15 @@
       url = "github:nix-community/nix-wrapper-modules";
     };
 
+    # babieca's kernel, firmware, boot chain and GNOME Mobile. A commit, so
+    # nupdate doesn't move it: nothing caches its kernel and GNOME, so each
+    # move is hours of building on an aarch64 builder. Its nixpkgs only
+    # builds its example images.
+    nixos-fairphone-fp5 = {
+      inputs.nixpkgs.follows = "nixpkgs";
+      url = "github:gian-reto/nixos-fairphone-fp5/5ee4d021bf2e3943e373f7d931411e939432565b";
+    };
+
     # Temporary: today's zotero builds on a prebuilt Firefox ESR 140 that
     # nixpkgs marks insecure, and this rev's on an older one from source that
     # isn't marked. permittedInsecurePackages would work too, but Hydra

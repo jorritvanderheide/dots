@@ -172,6 +172,38 @@ services and DNS records point: Headscale hands out addresses in order, so
 if it ever joins as a new device, delete its old one first (`headscale
 nodes delete`).
 
+### The phone
+
+babieca isn't installed with yubinstall: it is built as two images, which
+are flashed over USB. That erases the phone, Android's apps and their data
+included, and needs its bootloader unlocked first (the
+[postmarketOS wiki](<https://wiki.postmarketos.org/wiki/Fairphone_5_(fairphone-fp5)>)
+has how).
+
+```sh
+nix build .#nixosConfigurations.babieca.config.system.build.ubootImage --out-link result-uboot
+nix build .#nixosConfigurations.babieca.config.system.build.image --out-link result-disk
+```
+
+These build on `aarch64-linux` only: on an ARM machine, or with one as a
+remote builder. Its kernel, U-Boot and GNOME Mobile, and what links to
+them (WebKitGTK, GTK, ffmpeg), are on no cache.
+
+Turn the phone off, hold Volume Down and Power until it shows fastboot,
+connect it over USB, and from `nix shell nixpkgs#android-tools`:
+
+```sh
+fastboot flash boot result-uboot
+fastboot erase dtbo
+fastboot flash userdata result-disk/image.raw
+fastboot reboot
+```
+
+The screen shows artifacts and goes black for a moment while it boots, and
+the first boot grows the root to fill the disk. Log in as `jorrit` with
+the password `babieca`, change it with `passwd`, and join the tailnet
+([A new host](#a-new-host)).
+
 ### Restoring data
 
 ```sh
@@ -208,9 +240,14 @@ logs that device out.
 | **rocinante** | Framework 13 (13th gen Intel) laptop | Niri with the Weinig shell |
 | **dapple** | Geekom A5 home server | Headscale and the services in [section 5](#5-services-on-dapple), backed up to Storj |
 | **clavileno** | Small form factor PC with an RTX 3080, on the home Wi-Fi | Steam's Big Picture in gamescope, logged in at boot, with no desktop |
+| **babieca** | Fairphone 5, not flashed yet ([The phone](#the-phone)) | GNOME Mobile |
 
-Every host gets the same core: ZFS on LUKS, secure boot, a root that rolls
-back on boot, sops secrets, home-manager, and fish.
+Every host but babieca gets the same core: ZFS on LUKS, secure boot, a root
+that rolls back on boot, sops secrets, home-manager, and fish. babieca has
+none of it, as the phone has no TPM and boots through U-Boot: one ext4
+root, not encrypted, no secrets, and no comin, so it is rebuilt by hand.
+Where the rest of this README says every host, it means the other three.
+`nix flake check` builds those, not babieca.
 
 <br/>
 

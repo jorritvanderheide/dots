@@ -1,0 +1,71 @@
+{
+  inputs,
+  ...
+}:
+{
+  # The Fairphone 5, without the base bundle: its core is ZFS on LUKS
+  # behind secure boot and a TPM, and the phone has no TPM, boots through
+  # U-Boot and keeps one ext4 root on its userdata partition
+  # (nixos-fairphone-fp5's hardware module). So no sops, comin or
+  # preservation yet either, as the features that use them count on that
+  # core.
+  flake.nixosConfigurations.babieca = inputs.nixpkgs.lib.nixosSystem {
+    modules = [
+      inputs.nixos-fairphone-fp5.nixosModules.gnome-mobile
+      inputs.self.nixosModules.locale
+      (
+        { pkgs, ... }:
+        let
+          inherit (inputs.self.lib.site) user;
+        in
+        {
+          hardware.fairphone5.enable = true;
+          networking.hostName = "babieca";
+          system.stateVersion = "26.11";
+
+          nix.settings.experimental-features = [
+            "nix-command"
+            "flakes"
+          ];
+
+          nixpkgs.config = {
+            # The hardware module turns on every firmware, which is unfree.
+            allowUnfree = true;
+
+            # Chatty, GNOME Mobile's SMS app, links olm for its Matrix
+            # chats, which nixpkgs marks insecure. Unused as long as no
+            # Matrix account is added there. Drop when Chatty builds
+            # without it.
+            permittedInsecurePackages = [ "olm-3.2.16" ];
+          };
+
+          # Joining is by hand, once (README, "A new host").
+          services.tailscale = {
+            enable = true;
+            openFirewall = true;
+          };
+
+          # What gets flashed to the boot slot, next to the disk image in
+          # system.build.image (README, "The phone").
+          system.build.ubootImage = inputs.nixos-fairphone-fp5.lib.mkUbootImage pkgs;
+
+          users.users.${user} = {
+            isNormalUser = true;
+
+            extraGroups = [
+              "networkmanager"
+              "video"
+              "wheel"
+            ];
+
+            # Only until the first login, where `passwd` replaces it: users
+            # are mutable here, so a rebuild leaves the new one alone. Not a
+            # hash from sops like the other hosts' users, as the phone has
+            # no sops key.
+            initialPassword = "babieca";
+          };
+        }
+      )
+    ];
+  };
+}
