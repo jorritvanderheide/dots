@@ -23,6 +23,9 @@
           networking.hostName = "babieca";
           system.stateVersion = "26.11";
 
+          # sshd's port, on the tailnet only (services.openssh, below).
+          networking.firewall.interfaces.tailscale0.allowedTCPPorts = [ 22 ];
+
           nix.settings.experimental-features = [
             "nix-command"
             "flakes"
@@ -50,6 +53,23 @@
             })
           ];
 
+          # For the keys the other hosts take, and only from the tailnet (the
+          # firewall, above). Not the ssh-server feature, whose host key is a
+          # sops secret: sshd makes one here on its first start, and the root
+          # keeps it.
+          services.openssh = {
+            enable = true;
+            authorizedKeysInHomedir = false;
+            openFirewall = false;
+
+            settings = {
+              AllowUsers = [ user ];
+              KbdInteractiveAuthentication = false;
+              PasswordAuthentication = false;
+              PermitRootLogin = "no";
+            };
+          };
+
           # Joining is by hand, once (README, "A new host").
           services.tailscale = {
             enable = true;
@@ -62,6 +82,7 @@
 
           users.users.${user} = {
             isNormalUser = true;
+            openssh.authorizedKeys.keys = inputs.self.lib.authorizedKeys;
 
             extraGroups = [
               "networkmanager"
