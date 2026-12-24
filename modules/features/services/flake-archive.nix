@@ -68,7 +68,10 @@
         # and on the boot, where the marker skips the 15 seconds rsync takes
         # to find nothing to do. --checksum because every file in the store
         # has mtime 1, so an edit that keeps a file's size looks unchanged
-        # to rsync, and --executability because the narHash covers that bit.
+        # to rsync, and --perms because the narHash covers the executable bit.
+        # --executability alone fails on a link it creates, whose mode rsync
+        # 3.5 then tries to set: the first copy of an input with links in
+        # it, a nixpkgs, failed the unit and with it the deploy.
         # One rsync per input, through the trailing slash of its
         # link: one over the whole farm would need --copy-dirlinks, which
         # also follows the links inside an input,
@@ -85,7 +88,7 @@
             fi
             shopt -s nullglob
             for source in ${sources}/*; do
-              rsync --recursive --links --times --delete --mkpath --checksum --executability "$source/" "${dir}/''${source##*/}/"
+              rsync --recursive --links --times --delete --mkpath --checksum --perms "$source/" "${dir}/''${source##*/}/"
             done
             # Nodes the lock no longer has.
             for copy in ${dir}/*; do
