@@ -14,7 +14,12 @@
       inputs.nixos-fairphone-fp5.nixosModules.gnome-mobile
       inputs.self.nixosModules.locale
       (
-        { pkgs, ... }:
+        {
+          config,
+          lib,
+          pkgs,
+          ...
+        }:
         let
           inherit (inputs.self.lib.site) user;
         in
@@ -46,15 +51,26 @@
             permittedInsecurePackages = [ "olm-3.2.16" ];
           };
 
-          # Calls' SIP test aborted on the aarch64 builder: it answered its
-          # own second call before the codecs were negotiated. The other 21
-          # passed. Calls builds from source here, as the hardware module's
-          # libcamera changes its GTK, so the test would run on each rebuild.
-          # Drop when Calls comes from the binary cache.
-          nixpkgs.overlays = [
-            (_final: prev: {
-              calls = prev.calls.overrideAttrs { doCheck = false; };
-            })
+          # The hardware module's libcamera, which knows the phone's sensors,
+          # goes to PipeWire alone (services.pipewire, below): that is what
+          # opens the cameras. As everyone's libcamera it changed PipeWire for
+          # all of nixpkgs, and with it ffmpeg, GTK and WebKitGTK, which then
+          # built from source on each nixpkgs update. The first overlay runs
+          # before the module's and keeps nixpkgs' own; the second runs after
+          # it and puts that back.
+          nixpkgs.overlays = lib.mkMerge [
+            (lib.mkBefore [
+              (_final: prev: {
+                libcamera-nixpkgs = prev.libcamera;
+              })
+            ])
+
+            (lib.mkAfter [
+              (_final: prev: {
+                libcamera = prev.libcamera-nixpkgs;
+                libcamera-fairphone-fp5 = prev.libcamera;
+              })
+            ])
           ];
 
           # For the keys the other hosts take, and only from the tailnet (the
@@ -72,6 +88,13 @@
               PasswordAuthentication = false;
               PermitRootLogin = "no";
             };
+          };
+
+          # WirePlumber too: it finds the cameras, through the libcamera
+          # plugin of the PipeWire it is built with.
+          services.pipewire = {
+            package = pkgs.pipewire.override { libcamera = pkgs.libcamera-fairphone-fp5; };
+            wireplumber.package = pkgs.wireplumber.override { pipewire = config.services.pipewire.package; };
           };
 
           # Joining is by hand, once (README, "A new host").

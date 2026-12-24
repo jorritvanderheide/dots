@@ -186,8 +186,9 @@ nix build .#nixosConfigurations.babieca.config.system.build.image --out-link res
 ```
 
 These build on `aarch64-linux` only: on an ARM machine, or with one as a
-remote builder. Its kernel, U-Boot and GNOME Mobile, and what links to
-them (WebKitGTK, GTK, ffmpeg), are on no cache.
+remote builder. Its kernel, U-Boot, PipeWire and GNOME Mobile's own
+packages (its shell, mutter, settings and what builds on them) are on no
+cache; the rest is downloaded.
 
 Turn the phone off, hold Volume Down and Power until it shows fastboot,
 connect it over USB, and from `nix shell nixpkgs#android-tools`:
