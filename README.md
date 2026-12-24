@@ -208,6 +208,21 @@ the password `babieca`, change it with `passwd`, and join the tailnet
 Leave the bootloader unlocked afterwards: locked, it only boots images
 Fairphone signed, so not this one.
 
+After that it is rebuilt on the phone, from what is pushed:
+
+```sh
+sudo nixos-rebuild switch --refresh --flake git+https://codeberg.org/BW20/dots#babieca
+```
+
+A small change builds there. What would take the phone hours, such as a
+move of one of its pins, is built as above first and copied over, which
+the phone accepts as it trusts the builder's signature:
+
+```sh
+nix build .#nixosConfigurations.babieca.config.system.build.toplevel --out-link result-system
+nix copy --to ssh://jorrit@babieca ./result-system
+```
+
 ### Restoring data
 
 ```sh

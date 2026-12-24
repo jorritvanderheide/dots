@@ -35,10 +35,22 @@
           # sshd's port, on the tailnet only (services.openssh, below).
           networking.firewall.interfaces.tailscale0.allowedTCPPorts = [ 22 ];
 
-          nix.settings.experimental-features = [
-            "nix-command"
-            "flakes"
-          ];
+          nix.settings = {
+            experimental-features = [
+              "nix-command"
+              "flakes"
+            ];
+
+            # The key nixbuild.net signs this account's builds with. With it
+            # a system built through that builder elsewhere can be copied
+            # here over SSH (README, "The phone"), so the phone doesn't
+            # compile its kernel or GNOME Mobile itself. A trusted key may
+            # sign any path, so this trusts that account as much as
+            # cache.nixos.org.
+            trusted-public-keys = [
+              "nixbuild.net/TWTWBN-1:HwKxW0Mo4/xbEvEA/eFlLTEOHsPVYoFJQCLV4vCPe4s="
+            ];
+          };
 
           nixpkgs.config = {
             # The hardware module turns on every firmware, which is unfree.
