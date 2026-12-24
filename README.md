@@ -250,6 +250,7 @@ Every host but babieca gets the same core: ZFS on LUKS, secure boot, a root
 that rolls back on boot, sops secrets, home-manager, and fish. babieca has
 none of it, as the phone has no TPM and boots through U-Boot: one ext4
 root, not encrypted, no secrets, and no comin, so it is rebuilt by hand.
+Its nixpkgs is a pin of its own (`flake.nix`), which `nupdate` leaves alone.
 Where the rest of this README says every host, it means the other three.
 `nix flake check` builds those, not babieca.
 

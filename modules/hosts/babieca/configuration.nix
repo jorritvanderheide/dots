@@ -9,7 +9,7 @@
   # (nixos-fairphone-fp5's hardware module). So no sops, comin or
   # preservation yet either, as the features that use them count on that
   # core.
-  flake.nixosConfigurations.babieca = inputs.nixpkgs.lib.nixosSystem {
+  flake.nixosConfigurations.babieca = inputs.nixpkgs-babieca.lib.nixosSystem {
     modules = [
       inputs.nixos-fairphone-fp5.nixosModules.gnome-mobile
       inputs.self.nixosModules.locale

@@ -66,6 +66,13 @@
       url = "github:gian-reto/nixos-fairphone-fp5/5ee4d021bf2e3943e373f7d931411e939432565b";
     };
 
+    # babieca's nixpkgs, apart from the other hosts': a commit, so nupdate
+    # doesn't move it. Its kernel and GNOME Mobile are on no cache, so a
+    # move can mean an hour or more on an aarch64 builder. Moved by hand, to
+    # a commit of nixpkgs' release, which is also when the phone gets its
+    # security fixes.
+    nixpkgs-babieca.url = "github:nixos/nixpkgs/1fbe61b5b2777efca71359c92e61e1a638760997";
+
     # Temporary: today's zotero builds on a prebuilt Firefox ESR 140 that
     # nixpkgs marks insecure, and this rev's on an older one from source that
     # isn't marked. permittedInsecurePackages would work too, but Hydra

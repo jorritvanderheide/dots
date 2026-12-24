@@ -236,6 +236,22 @@
         "type": "github"
       }
     },
+    "nixpkgs-babieca": {
+      "locked": {
+        "lastModified": 1797808816,
+        "narHash": "sha256-vJFigjmXHH8iHNqF5rExgZeRZktXNgyxaGLo+jFnY28=",
+        "owner": "nixos",
+        "repo": "nixpkgs",
+        "rev": "1fbe61b5b2777efca71359c92e61e1a638760997",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nixos",
+        "repo": "nixpkgs",
+        "rev": "1fbe61b5b2777efca71359c92e61e1a638760997",
+        "type": "github"
+      }
+    },
     "nixpkgs-zotero": {
       "locked": {
         "lastModified": 1790185690,
@@ -295,6 +311,7 @@
         "nix-wrapper-modules": "nix-wrapper-modules",
         "nixos-fairphone-fp5": "nixos-fairphone-fp5",
         "nixpkgs": "nixpkgs",
+        "nixpkgs-babieca": "nixpkgs-babieca",
         "nixpkgs-zotero": "nixpkgs-zotero",
         "preservation": "preservation",
         "small-press": "small-press",
