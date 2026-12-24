@@ -204,6 +204,9 @@ the first boot grows the root to fill the disk. Log in as `jorrit` with
 the password `babieca`, change it with `passwd`, and join the tailnet
 ([A new host](#a-new-host)).
 
+Leave the bootloader unlocked afterwards: locked, it only boots images
+Fairphone signed, so not this one.
+
 ### Restoring data
 
 ```sh
@@ -240,7 +243,7 @@ logs that device out.
 | **rocinante** | Framework 13 (13th gen Intel) laptop | Niri with the Weinig shell |
 | **dapple** | Geekom A5 home server | Headscale and the services in [section 5](#5-services-on-dapple), backed up to Storj |
 | **clavileno** | Small form factor PC with an RTX 3080, on the home Wi-Fi | Steam's Big Picture in gamescope, logged in at boot, with no desktop |
-| **babieca** | Fairphone 5, not flashed yet ([The phone](#the-phone)) | GNOME Mobile |
+| **babieca** | Fairphone 5 ([The phone](#the-phone)) | GNOME Mobile |
 
 Every host but babieca gets the same core: ZFS on LUKS, secure boot, a root
 that rolls back on boot, sops secrets, home-manager, and fish. babieca has
