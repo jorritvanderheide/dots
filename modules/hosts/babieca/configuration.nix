@@ -23,6 +23,10 @@
           networking.hostName = "babieca";
           system.stateVersion = "26.11";
 
+          # For a rebuild on the phone: Nix runs git to fetch this flake and
+          # its git inputs.
+          environment.systemPackages = [ pkgs.git ];
+
           # sshd's port, on the tailnet only (services.openssh, below).
           networking.firewall.interfaces.tailscale0.allowedTCPPorts = [ 22 ];
 
