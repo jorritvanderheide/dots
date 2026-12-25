@@ -42,7 +42,6 @@
           inherit (inputs.self.lib.site) user;
         in
         {
-          hardware.fairphone5.enable = true;
           home-manager.users.${user}.home.stateVersion = "26.11";
           networking.hostName = "babieca";
           system.stateVersion = "26.11";
@@ -104,6 +103,14 @@
           # its git inputs.
           environment.systemPackages = [ pkgs.git ];
 
+          hardware.fairphone5 = {
+            enable = true;
+
+            # The reader in the power button, for GNOME's lock screen once a
+            # finger is enrolled (Settings, Users). Not for sudo.
+            fingerprint.enable = true;
+          };
+
           # sshd's port, on the tailnet only (services.openssh, below).
           networking.firewall.interfaces.tailscale0.allowedTCPPorts = [ 22 ];
 
@@ -146,6 +153,13 @@
               })
             ])
           ];
+
+          # The disk's passphrase at boot is the login: whoever typed it gets
+          # the session, and the lock screen takes over from there.
+          services.displayManager.autoLogin = {
+            inherit user;
+            enable = true;
+          };
 
           # For the keys the other hosts take, and only from the tailnet (the
           # firewall, above). Not the ssh-server feature, whose host key is a

@@ -210,10 +210,12 @@ fastboot reboot
 ```
 
 The screen shows artifacts and goes black for a moment while it boots.
-Each boot asks for the passphrase on an on-screen keyboard, and the first
-one grows the root to fill the disk. Log in as `jorrit` with the password
-`babieca`, change it with `passwd`, and join the tailnet
-([A new host](#a-new-host)).
+Each boot asks for the passphrase on an on-screen keyboard and then logs
+in as `jorrit` by itself. The root fills the disk from the second boot on:
+the first one grows its partition. The password, for the lock screen and
+sudo, is `babieca`: change it with `passwd`, to digits for a PIN, and
+join the tailnet ([A new host](#a-new-host)). The fingerprint reader in
+the power button is on; enrol a finger in Settings under Users.
 
 Leave the bootloader unlocked afterwards: locked, it only boots images
 Fairphone signed, so not this one.
