@@ -3,11 +3,13 @@
   ...
 }:
 {
-  # What every host runs: the core (features/core: disk, boot, secrets and
-  # the rest, one module as none of it works alone), and the system, shell
-  # and backup features every other feature can count on: any of them may
-  # declare my.preservation entries, and my.offsite-backup entries, which a
-  # host that doesn't enable the backup ignores.
+  # What every host but babieca runs: the core (features/core: disk, boot,
+  # secrets and the rest, one module as none of it works alone), Home
+  # Manager and the Nix settings, which babieca takes without the core,
+  # and the system, shell and backup features every other feature can
+  # count on: any of them may declare my.preservation entries, and
+  # my.offsite-backup entries, which a host that doesn't enable the backup
+  # ignores.
   flake.nixosModules.base =
     {
       config,
@@ -15,7 +17,11 @@
     }:
     {
       imports = with inputs.self.nixosModules; [
+        # Before the core, whose substituter comes after these settings'.
+        nix-settings
+
         core
+        home-manager
 
         # System
         comin

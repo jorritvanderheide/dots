@@ -68,7 +68,7 @@
         ];
 
         # The deploy runs nix build as this user; the daemon only lets in
-        # wheel otherwise (nix.nix).
+        # wheel otherwise (nix-settings.nix).
         nix.settings.allowed-users = [ "small-press-jeltje" ];
 
         # Public, and each request can carry 21 MB before its token is

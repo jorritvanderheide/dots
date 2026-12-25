@@ -6,13 +6,31 @@
   # The Fairphone 5, without the base bundle: its core is ZFS on LUKS
   # behind secure boot and a TPM, and the phone has no TPM, boots through
   # U-Boot and keeps one ext4 root on its userdata partition
-  # (nixos-fairphone-fp5's hardware module). So no sops, comin or
-  # preservation yet either, as the features that use them count on that
-  # core.
+  # (nixos-fairphone-fp5's hardware module). It takes what doesn't count
+  # on that core: Home Manager, the Nix settings and the shell. No sops,
+  # so no comin or the features that read a secret, until its root is
+  # encrypted.
   flake.nixosConfigurations.babieca = inputs.nixpkgs-babieca.lib.nixosSystem {
     modules = [
       inputs.nixos-fairphone-fp5.nixosModules.gnome-mobile
-      inputs.self.nixosModules.locale
+    ]
+    ++ (with inputs.self.nixosModules; [
+      home-manager
+      nix-settings
+
+      # The features' lists of what to keep across reboots, which nothing
+      # reads here: the root isn't wiped.
+      preservation-options
+
+      # System
+      locale
+      sudo
+
+      # Shell
+      cli-tools
+      shell
+    ])
+    ++ [
       (
         {
           config,
@@ -25,6 +43,7 @@
         in
         {
           hardware.fairphone5.enable = true;
+          home-manager.users.${user}.home.stateVersion = "26.11";
           networking.hostName = "babieca";
           system.stateVersion = "26.11";
 
@@ -35,27 +54,17 @@
           # sshd's port, on the tailnet only (services.openssh, below).
           networking.firewall.interfaces.tailscale0.allowedTCPPorts = [ 22 ];
 
-          nix.settings = {
-            experimental-features = [
-              "nix-command"
-              "flakes"
-            ];
-
-            # The key nixbuild.net signs this account's builds with. With it
-            # a system built through that builder elsewhere can be copied
-            # here over SSH (README, "The phone"), so the phone doesn't
-            # compile its kernel or GNOME Mobile itself. A trusted key may
-            # sign any path, so this trusts that account as much as
-            # cache.nixos.org.
-            trusted-public-keys = [
-              "nixbuild.net/TWTWBN-1:HwKxW0Mo4/xbEvEA/eFlLTEOHsPVYoFJQCLV4vCPe4s="
-            ];
-          };
+          # The key nixbuild.net signs this account's builds with. With it
+          # a system built through that builder elsewhere can be copied
+          # here over SSH (README, "The phone"), so the phone doesn't
+          # compile its kernel or GNOME Mobile itself. A trusted key may
+          # sign any path, so this trusts that account as much as
+          # cache.nixos.org.
+          nix.settings.trusted-public-keys = [
+            "nixbuild.net/TWTWBN-1:HwKxW0Mo4/xbEvEA/eFlLTEOHsPVYoFJQCLV4vCPe4s="
+          ];
 
           nixpkgs.config = {
-            # The hardware module turns on every firmware, which is unfree.
-            allowUnfree = true;
-
             # Chatty, GNOME Mobile's SMS app, links olm for its Matrix
             # chats, which nixpkgs marks insecure. Unused as long as no
             # Matrix account is added there. Drop when Chatty builds
@@ -122,6 +131,7 @@
           users.users.${user} = {
             isNormalUser = true;
             openssh.authorizedKeys.keys = inputs.self.lib.authorizedKeys;
+            shell = pkgs.fish;
 
             extraGroups = [
               "networkmanager"

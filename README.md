@@ -263,9 +263,10 @@ logs that device out.
 | **babieca** | Fairphone 5 ([The phone](#the-phone)) | GNOME Mobile |
 
 Every host but babieca gets the same core: ZFS on LUKS, secure boot, a root
-that rolls back on boot, sops secrets, home-manager, and fish. babieca has
-none of it, as the phone has no TPM and boots through U-Boot: one ext4
-root, not encrypted, no secrets, and no comin, so it is rebuilt by hand.
+that rolls back on boot and sops secrets, with home-manager and fish on
+top. babieca has home-manager and fish without that core, as the phone has
+no TPM and boots through U-Boot: one ext4 root, not encrypted, no secrets,
+and no comin, so it is rebuilt by hand.
 Its nixpkgs is a pin of its own (`flake.nix`), which `nupdate` leaves alone.
 Where the rest of this README says every host, it means the other three.
 `nix flake check` builds those, not babieca.
@@ -717,7 +718,7 @@ modules/
   features/<area>/<feature>.nix   one NixOS module each: flake.nixosModules.<feature>
   features/<area>/<feature>/      a feature too big for one file, and the files it reads
   features/core/                  together one module, flake.nixosModules.core: none of it works alone
-  bundles/                        base (every host) and desktop (a host with a screen)
+  bundles/                        base (every host but babieca) and desktop (a host with a screen)
   hosts/<host>/                   flake.nixosConfigurations.<host>, facter.json, hardware.nix
   users/<user>/                   flake.nixosModules.<user>, made with lib.mkUser
   flake/                          checks, formatter, dev shell, scripts, wrappers, lib, site, yubinstall

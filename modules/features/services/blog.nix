@@ -70,7 +70,7 @@
         ];
 
         # The deploy runs nix build as this user; the daemon only lets in
-        # wheel otherwise (nix.nix).
+        # wheel otherwise (nix-settings.nix).
         nix.settings.allowed-users = [ "small-press-bw20" ];
 
         # The wildcard doesn't cover the bare domain. Its challenge is the

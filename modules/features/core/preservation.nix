@@ -28,31 +28,8 @@
         );
     in
     {
-      imports = [
-        inputs.preservation.nixosModules.preservation
-
-        # A short name for the system's list in preservation's own option,
-        # which takes a path or an attrset ({ directory; user; mode; ... }).
-        (lib.mkAliasOptionModule
-          [ "my" "preservation" "systemDirectories" ]
-          [ "preservation" "preserveAt" "/persist/system" "directories" ]
-        )
-      ];
-
-      # Every normal user gets these, under their home.
-      options.my.preservation = {
-        homeDirectories = lib.mkOption {
-          type = lib.types.listOf lib.types.str;
-          default = [ ];
-          description = "Additional home directories to persist across reboots";
-        };
-
-        homeFiles = lib.mkOption {
-          type = lib.types.listOf lib.types.str;
-          default = [ ];
-          description = "Additional home files to persist across reboots";
-        };
-      };
+      # The options features list what to keep in (preservation-options.nix).
+      imports = [ inputs.self.nixosModules.preservation-options ];
 
       config = {
         boot = {

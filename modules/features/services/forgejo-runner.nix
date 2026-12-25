@@ -69,7 +69,7 @@
       config = {
         users.groups.forgejo-runner = { };
 
-        # The Nix daemon lets in only wheel (nix.nix); the runner's jobs run
+        # The Nix daemon lets in only wheel (nix-settings.nix); the runner's jobs run
         # `nix flake check` as its dynamic user, which stays unprivileged. By
         # a static group, as the primary group of that user: the daemon looks
         # up each client by its uid, which for the dynamic user failed from
