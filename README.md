@@ -185,8 +185,9 @@ nix build .#nixosConfigurations.babieca.config.system.build.ubootImage --out-lin
 nix build .#nixosConfigurations.babieca.config.system.build.image --out-link result-disk
 ```
 
-These build on `aarch64-linux` only: on an ARM machine, or with one as a
-remote builder. Its kernel, U-Boot, PipeWire and GNOME Mobile's own
+These build on `aarch64-linux` only. rocinante sends them to nixbuild.net
+(`aarch64-builder.nix`), which bills by the CPU hour, so `nix build` there
+is enough. Its kernel, U-Boot, PipeWire and GNOME Mobile's own
 packages (its shell, mutter, settings and what builds on them) are on no
 cache; the rest is downloaded.
 

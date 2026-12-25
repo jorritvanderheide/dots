@@ -13,6 +13,7 @@
         alerts
 
         # System
+        aarch64-builder
         auto-brightness
         bluetooth
         firmware
