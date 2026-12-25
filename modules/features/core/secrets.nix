@@ -11,7 +11,7 @@
     }:
     {
       imports = [
-        inputs.sops-nix.nixosModules.sops
+        inputs.self.nixosModules.sops
       ];
 
       config = {
@@ -23,14 +23,6 @@
         # the hardware. No service uses it; the host decrypts with its own
         # age key.
         environment.systemPackages = [ pkgs.age-plugin-yubikey ];
-
-        # sops-install-secrets isn't on cache.nixos.org but is on
-        # nix-community's: each host substitutes it from there, with this
-        # key.
-        nix.settings = {
-          substituters = [ "https://nix-community.cachix.org" ];
-          trusted-public-keys = [ "nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs=" ];
-        };
 
         # With security.polkit.enable on (pulled in by NetworkManager),
         # services.pcscd.package is pcscliteWithPolkit, whose pcscd runs as an
@@ -44,24 +36,11 @@
         '';
 
         sops = {
-          age.sshKeyPaths = [ ];
-          gnupg.sshKeyPaths = [ ];
-
           # The host's own age key, straight on /persist (the installer puts it
           # there). On LUKS, so it's as safe as the disk (the TPM only
           # unlocks under our secure boot); the alternative is a YubiKey
-          # needed at every boot, or left plugged in for a thief. Only this
-          # key, not the SSH host key sops-nix would otherwise also try,
-          # which is itself one of the secrets (ssh-server.nix).
+          # needed at every boot, or left plugged in for a thief.
           age.keyFile = "/persist/system/var/lib/sops/age.key";
-
-          # Each host has a file of its own, so one host's key can't open the
-          # other's secrets. A copy of just the file: a path into the flake
-          # would bring the whole source along, changed by every commit.
-          defaultSopsFile = builtins.path {
-            name = "secrets.yaml";
-            path = inputs.self + "/secrets/${config.networking.hostName}.yaml";
-          };
 
           # A password hash, like the users' (lib.mkUser).
           secrets.user_password_root.neededForUsers = true;
