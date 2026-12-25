@@ -31,9 +31,27 @@
           sops
         ];
       };
+
+      babieca-encrypt = pkgs.writeShellApplication {
+        name = "babieca-encrypt";
+        text = builtins.readFile (inputs.self + "/scripts/babieca-encrypt.sh");
+
+        runtimeInputs = with pkgs; [
+          coreutils
+          jq
+          systemd
+        ];
+      };
     in
     {
+      packages.babieca-encrypt = babieca-encrypt;
       packages.offsite-prune = offsite-prune;
+
+      apps.babieca-encrypt = {
+        meta.description = "Encrypt babieca's disk image under a passphrase, to flash (README, \"The phone\").";
+        program = lib.getExe babieca-encrypt;
+        type = "app";
+      };
 
       apps.offsite-prune = {
         meta.description = "Prune and check a host's offsite backup, with the Storj owner key (the hosts can't delete).";

@@ -191,19 +191,28 @@ is enough. Its kernel, U-Boot, PipeWire and GNOME Mobile's own
 packages (its shell, mutter, settings and what builds on them) are on no
 cache; the rest is downloaded.
 
+The disk image's root isn't encrypted yet: its key would be in the Nix
+store and on the builder. `babieca-encrypt` makes the image to flash from
+it, with the root in LUKS under a passphrase it asks for:
+
+```sh
+nix run .#babieca-encrypt -- result-disk babieca.raw
+```
+
 Turn the phone off, hold Volume Down and Power until it shows fastboot,
 connect it over USB, and from `nix shell nixpkgs#android-tools`:
 
 ```sh
 fastboot flash boot result-uboot
 fastboot erase dtbo
-fastboot flash userdata result-disk/image.raw
+fastboot flash userdata babieca.raw
 fastboot reboot
 ```
 
-The screen shows artifacts and goes black for a moment while it boots, and
-the first boot grows the root to fill the disk. Log in as `jorrit` with
-the password `babieca`, change it with `passwd`, and join the tailnet
+The screen shows artifacts and goes black for a moment while it boots.
+Each boot asks for the passphrase on an on-screen keyboard, and the first
+one grows the root to fill the disk. Log in as `jorrit` with the password
+`babieca`, change it with `passwd`, and join the tailnet
 ([A new host](#a-new-host)).
 
 Leave the bootloader unlocked afterwards: locked, it only boots images
@@ -265,7 +274,8 @@ logs that device out.
 Every host but babieca gets the same core: ZFS on LUKS, secure boot, a root
 that rolls back on boot and sops secrets, with home-manager and fish on
 top. babieca has home-manager and fish without that core, as the phone has
-no TPM and boots through U-Boot: one ext4 root, not encrypted, no secrets,
+no TPM and boots through U-Boot: one ext4 root in LUKS, opened by a
+passphrase at each boot, no secrets yet,
 and no comin, so it is rebuilt by hand.
 Its nixpkgs is a pin of its own (`flake.nix`), which `nupdate` leaves alone.
 Where the rest of this README says every host, it means the other three.
@@ -722,7 +732,7 @@ modules/
   hosts/<host>/                   flake.nixosConfigurations.<host>, facter.json, hardware.nix
   users/<user>/                   flake.nixosModules.<user>, made with lib.mkUser
   flake/                          checks, formatter, dev shell, scripts, wrappers, lib, site, yubinstall
-scripts/                          enroll-tpm, offsite-prune, nix-order
+scripts/                          babieca-encrypt, enroll-tpm, offsite-prune, nix-order
 secrets/                          <host>.yaml, installer.yaml, and .sops.yaml with the recipients
 ```
 
@@ -745,6 +755,6 @@ and the base bundle sets the hosts' `yubinstall` options, which they read.
 
 `nix fmt` orders attributes before nixfmt lays them out (the rules are in
 `scripts/nix-order.py`), and the comment rules are in `checks.nix`.
-`nix flake check` builds every host and `offsite-prune` (with shellcheck;
+`nix flake check` builds every host, `offsite-prune` and `babieca-encrypt` (with shellcheck;
 the installer's scripts are checked in its own repository), runs the formatters and linters, statix's lints, the comment
 grep, and the hardening scores.

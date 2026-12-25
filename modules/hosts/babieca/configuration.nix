@@ -47,6 +47,59 @@
           networking.hostName = "babieca";
           system.stateVersion = "26.11";
 
+          # The root is in LUKS, a phone being what gets lost: the image's
+          # root partition is encrypted before it is flashed (README, "The
+          # phone"), with a passphrase typed at each boot on unl0kr, an
+          # on-screen keyboard. The filesystem inside keeps its label, so
+          # the hardware module still finds the root.
+          boot.initrd = {
+            luks.devices.root.device = "/dev/disk/by-partlabel/nixos";
+
+            # unl0kr's module asks for a PC's input drivers, which this
+            # kernel doesn't have either.
+            availableKernelModules = lib.genAttrs [
+              "i2c-designware-core"
+              "i2c-designware-platform"
+              "i2c-hid-acpi"
+              "psmouse"
+              "usbtouchscreen"
+            ] (_: lib.mkForce false);
+
+            # What this kernel has of NixOS's list, the rest of which it
+            # would fail to find; its ciphers are built in.
+            luks.cryptoModules = [
+              "af_alg"
+              "algif_hash"
+              "algif_skcipher"
+            ];
+
+            # The passphrase is asked for before the panel and the
+            # touchscreen are there (they take two and a half seconds), and
+            # unl0kr gives up at once without them. These make both a unit
+            # it can wait for.
+            services.udev.rules = ''
+              SUBSYSTEM=="graphics", KERNEL=="fb0", TAG+="systemd"
+              SUBSYSTEM=="input", KERNEL=="event*", ATTRS{name}=="Goodix Berlin Capacitive TouchScreen", TAG+="systemd", ENV{SYSTEMD_ALIAS}+="/dev/input/touchscreen"
+            '';
+
+            systemd.paths.unl0kr-agent = rec {
+              wants = after;
+
+              after = [
+                "dev-fb0.device"
+                "dev-input-touchscreen.device"
+              ];
+            };
+
+            unl0kr = {
+              enable = true;
+
+              # Through the panel's own driver: on its framebuffer the
+              # keyboard only redrew when it closed.
+              settings.general.backend = "drm";
+            };
+          };
+
           # For a rebuild on the phone: Nix runs git to fetch this flake and
           # its git inputs.
           environment.systemPackages = [ pkgs.git ];
