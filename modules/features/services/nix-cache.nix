@@ -5,7 +5,8 @@
 {
   # A Nix cache of dapple's store, on the tailnet only, for what takes long
   # to build and cache.nixos.org doesn't have: Weinig's patched niri, which
-  # every machine would otherwise compile itself, the VM test's included.
+  # every machine would otherwise compile itself, the VM test's included,
+  # and babieca's system, which the phone can't build.
   # dapple builds Weinig's niri from Codeberg every hour, with Weinig's own
   # nixpkgs, as Weinig's CI and VM test do, and keeps it from the garbage
   # collector. Harmonia serves the whole store, signed with a key in sops,
@@ -28,6 +29,12 @@
           type = lib.types.attrsOf lib.types.str;
           default = {
             weinig-niri = "git+https://codeberg.org/BW20/weinig-shell#packages.x86_64-linux.niri";
+
+            # babieca's system, through the aarch64 builder
+            # (aarch64-builder.nix), for the phone's comin to fetch: it
+            # builds nothing itself. From main as it is, signed or not;
+            # the phone checks the signature before it deploys.
+            babieca = "git+https://codeberg.org/BW20/dots#nixosConfigurations.babieca.config.system.build.toplevel";
           };
           description = "What dapple builds every hour and keeps for the cache, by a name for its garbage collector root, each a flake output.";
         };

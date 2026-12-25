@@ -155,7 +155,9 @@
                   heartbeat = lib.optionalAttrs (host == config.networking.hostName);
                   token = "\${${variable (pushTokenKey host)}}";
                 in
-                [
+                # Not the phone's, which sleeps and has no backup
+                # (site.hosts.<host>.deploysOnly).
+                lib.optionals (!(inputs.self.lib.site.hosts.${host}.deploysOnly or false)) [
                   (
                     {
                       inherit token;
@@ -183,6 +185,8 @@
                     }
                     // heartbeat { heartbeat.interval = "2h"; }
                   )
+                ]
+                ++ [
                   # What comin built and deployed last (comin.nix). No
                   # heartbeat: a push comes only when something changed.
                   {

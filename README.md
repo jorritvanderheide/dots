@@ -217,9 +217,10 @@ sudo, is `babieca`: change it with `passwd`, to digits for a PIN, and
 join the tailnet ([A new host](#a-new-host)). The fingerprint reader in
 the power button is on; enrol a finger in Settings under Users.
 
-Its secrets (`secrets/babieca.yaml`, the SSH host key so far) open with an
+Its secrets (`secrets/babieca.yaml`: the SSH host key and its token for
+the status page) open with an
 age key that is made on the phone and kept nowhere else, so a newly
-flashed phone makes one before its first rebuild:
+flashed phone makes one first:
 
 ```sh
 sudo install -d -m 700 /var/lib/sops
@@ -228,25 +229,33 @@ sudo nix shell nixpkgs#age -c age-keygen -o /var/lib/sops/age.key
 
 The public key it prints replaces `&babieca_host` in `secrets/.sops.yaml`,
 and `sops updatekeys secrets/babieca.yaml` (with a YubiKey) encrypts the
-file for it. Until that is rebuilt, sshd has no host key: the image has
+file for it. Until that is deployed, sshd has no host key: the image has
 the configuration, not the phone's key.
 
 Leave the bootloader unlocked afterwards: locked, it only boots images
 Fairphone signed, so not this one.
 
-After that it is rebuilt on the phone, from what is pushed:
+After that comin deploys what is pushed, as on the other hosts, but the
+phone builds nothing itself (`max-jobs = 0`): dapple builds its system
+from `main` every hour, through nixbuild.net, and the phone fetches it
+from dapple's cache (`nix-cache.nix`). A commit dapple hasn't built yet
+fails there and is tried again every ten minutes, for four hours. So a
+push reaches the phone within the hour or so, when it is awake and on
+the tailnet.
 
-```sh
-sudo nixos-rebuild switch --refresh --flake git+https://codeberg.org/BW20/dots#babieca
-```
-
-A small change builds there. What would take the phone hours, such as a
-move of one of its pins, is built as above first and copied over, which
+To try what isn't pushed, build it on rocinante and copy it over, which
 the phone accepts as it trusts the builder's signature:
 
 ```sh
 nix build .#nixosConfigurations.babieca.config.system.build.toplevel --out-link result-system
 nix copy --to ssh://jorrit@babieca ./result-system
+```
+
+Then on the phone, with the store path the link points to (comin goes
+back to `main` at the next commit there):
+
+```sh
+sudo /nix/store/<path>/bin/switch-to-configuration test
 ```
 
 ### Restoring data
@@ -292,7 +301,7 @@ that rolls back on boot and sops secrets, with home-manager and fish on
 top. babieca has home-manager and fish without that core, as the phone has
 no TPM and boots through U-Boot: one ext4 root in LUKS, opened by a
 passphrase at each boot, an age key made on the phone for its secrets,
-and no comin, so it is rebuilt by hand.
+and a comin that fetches what dapple builds for it.
 Its nixpkgs is a pin of its own (`flake.nix`), which `nupdate` leaves alone.
 Where the rest of this README says every host, it means the other three.
 `nix flake check` builds those, not babieca.

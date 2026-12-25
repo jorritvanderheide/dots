@@ -121,7 +121,7 @@
 
           # Three tries, ten minutes apart: time for a network problem to
           # pass, while a broken build doesn't rebuild and alert forever.
-          buildAttemptsLimit = 3;
+          buildAttemptsLimit = lib.mkDefault 3;
 
           # Its Prometheus metrics, which nothing here scrapes.
           exporter.listen_address = "127.0.0.1";

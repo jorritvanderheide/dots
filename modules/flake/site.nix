@@ -28,6 +28,16 @@ _: {
       hosts = {
         rocinante.tailnetIp = "100.64.0.2";
 
+        babieca = {
+          # The phone sleeps and has no backup: of what the hosts report
+          # to the status page, only its deploys (gatus.nix).
+          deploysOnly = true;
+
+          # Its SSH host key, which the ssh feature pins. The private half
+          # is ssh_host_key in secrets/babieca.yaml (ssh-server.nix).
+          hostKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIB0Wm8P+gawtqadA3vcCjeq1Q+jwiEHiC8SX5umbRBST";
+        };
+
         clavileno = {
           tailnetIp = "100.64.0.8";
 

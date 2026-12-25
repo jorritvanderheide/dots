@@ -10,7 +10,7 @@
       ...
     }:
     let
-      inherit (inputs.self.lib.site.hosts) clavileno dapple;
+      inherit (inputs.self.lib.site.hosts) babieca clavileno dapple;
     in
     {
       config = {
@@ -67,6 +67,8 @@
         ];
 
         programs.ssh = {
+          knownHosts.babieca.publicKey = babieca.hostKey;
+
           knownHosts.clavileno = {
             publicKey = clavileno.hostKey;
 

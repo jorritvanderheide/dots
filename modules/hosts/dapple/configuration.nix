@@ -10,6 +10,7 @@
 
         # System
         media-library
+        aarch64-builder
         ssh-server
 
         # Services
