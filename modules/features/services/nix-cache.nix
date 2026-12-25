@@ -82,8 +82,11 @@
           serviceConfig.Type = "oneshot";
           wants = [ "network-online.target" ];
 
+          # ssh for babieca's build: as root Nix doesn't go through its
+          # daemon, so it connects to the builder from here.
           path = [
             config.nix.package
+            config.programs.ssh.package
             pkgs.git
           ];
 
