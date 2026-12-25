@@ -7,9 +7,8 @@
   # behind secure boot and a TPM, and the phone has no TPM, boots through
   # U-Boot and keeps one ext4 root on its userdata partition
   # (nixos-fairphone-fp5's hardware module). It takes what doesn't count
-  # on that core: Home Manager, the Nix settings and the shell. No sops,
-  # so no comin or the features that read a secret, until its root is
-  # encrypted.
+  # on that core: Home Manager, the Nix settings, sops and the shell. No
+  # comin yet, so it is rebuilt by hand.
   flake.nixosConfigurations.babieca = inputs.nixpkgs-babieca.lib.nixosSystem {
     modules = [
       inputs.nixos-fairphone-fp5.nixosModules.gnome-mobile
@@ -22,8 +21,12 @@
       # reads here: the root isn't wiped.
       preservation-options
 
+      # With the phone's own key (sops.age.keyFile, below).
+      sops
+
       # System
       locale
+      ssh-server
       sudo
 
       # Shell
@@ -43,6 +46,7 @@
         in
         {
           home-manager.users.${user}.home.stateVersion = "26.11";
+          my.ssh-server.allowedUsers = [ user ];
           networking.hostName = "babieca";
           system.stateVersion = "26.11";
 
@@ -111,9 +115,6 @@
             fingerprint.enable = true;
           };
 
-          # sshd's port, on the tailnet only (services.openssh, below).
-          networking.firewall.interfaces.tailscale0.allowedTCPPorts = [ 22 ];
-
           # The key nixbuild.net signs this account's builds with. With it
           # a system built through that builder elsewhere can be copied
           # here over SSH (README, "The phone"), so the phone doesn't
@@ -161,23 +162,6 @@
             enable = true;
           };
 
-          # For the keys the other hosts take, and only from the tailnet (the
-          # firewall, above). Not the ssh-server feature, whose host key is a
-          # sops secret: sshd makes one here on its first start, and the root
-          # keeps it.
-          services.openssh = {
-            enable = true;
-            authorizedKeysInHomedir = false;
-            openFirewall = false;
-
-            settings = {
-              AllowUsers = [ user ];
-              KbdInteractiveAuthentication = false;
-              PasswordAuthentication = false;
-              PermitRootLogin = "no";
-            };
-          };
-
           # WirePlumber too: it finds the cameras, through the libcamera
           # plugin of the PipeWire it is built with.
           services.pipewire = {
@@ -190,6 +174,10 @@
             enable = true;
             openFirewall = true;
           };
+
+          # The phone's own age key, made on it (README, "The phone"). On
+          # the root, so as safe as its passphrase.
+          sops.age.keyFile = "/var/lib/sops/age.key";
 
           # What gets flashed to the boot slot, next to the disk image in
           # system.build.image (README, "The phone").
@@ -207,9 +195,9 @@
             ];
 
             # Only until the first login, where `passwd` replaces it: users
-            # are mutable here, so a rebuild leaves the new one alone. Not a
-            # hash from sops like the other hosts' users, as the phone has
-            # no sops key.
+            # are mutable here, so a rebuild leaves the new one alone, and
+            # the PIN is set on the phone. Not a hash from sops like the
+            # other hosts' users.
             initialPassword = "babieca";
           };
         }
