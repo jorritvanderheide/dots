@@ -244,6 +244,9 @@ fails there and is tried again every ten minutes, for four hours, and
 only the last failure goes to the status page. The phone looks for
 commits only while it is awake and on the tailnet: a push reaches an
 awake phone within the hour or so, a sleeping one after it is woken.
+On a metered connection (mobile data, or a network marked so in the
+settings) comin is suspended and deploys nothing until the phone is
+back on one that isn't.
 
 To try what isn't pushed, build it on rocinante and copy it over, which
 the phone accepts as it trusts the builder's signature:

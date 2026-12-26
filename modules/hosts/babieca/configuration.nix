@@ -116,6 +116,18 @@
           # (comin.nix).
           my.comin.reportRetries = false;
 
+          networking.networkmanager.dispatcherScripts = [
+            {
+              source = pkgs.writeShellScript "comin-metered" ''
+                case "$2" in
+                  up | down | connectivity-change)
+                    ${lib.getExe' pkgs.systemd "systemctl"} start --no-block comin-metered.service
+                    ;;
+                esac
+              '';
+            }
+          ];
+
           nix.settings = {
             substituters = [ "https://cache.bw20.nl" ];
 
@@ -205,6 +217,40 @@
           # What gets flashed to the boot slot, next to the disk image in
           # system.build.image (README, "The phone").
           system.build.ubootImage = inputs.nixos-fairphone-fp5.lib.mkUbootImage pkgs;
+
+          # No deploys over mobile data, where a system can be gigabytes:
+          # comin is suspended while NetworkManager calls the connection
+          # metered (mobile data by default, a network marked so in the
+          # settings) and resumed when it no longer does. Run when comin
+          # starts, which forgets a suspension, and at each change of
+          # connection (the dispatcher script). comin still fetches the
+          # commits; it doesn't build or deploy them.
+          systemd.services.comin-metered = {
+            after = [ "comin.service" ];
+            description = "Suspend comin on a metered connection";
+            serviceConfig.Type = "oneshot";
+            wantedBy = [ "comin.service" ];
+
+            path = [
+              config.services.comin.package
+              pkgs.networkmanager
+            ];
+
+            # A few tries: comin's socket comes a moment after its unit.
+            script = ''
+              action=resume
+              if [[ "$(nmcli -g METERED general)" == yes* ]]; then
+                action=suspend
+              fi
+              for _ in {1..10}; do
+                if comin "$action"; then
+                  exit 0
+                fi
+                sleep 1
+              done
+              exit 1
+            '';
+          };
 
           users.users.${user} = {
             isNormalUser = true;
