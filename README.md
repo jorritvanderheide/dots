@@ -240,9 +240,10 @@ After that comin deploys what is pushed, as on the other hosts, but the
 phone builds nothing itself (`max-jobs = 0`): dapple builds its system
 from `main` every hour, through nixbuild.net, and the phone fetches it
 from dapple's cache (`nix-cache.nix`). A commit dapple hasn't built yet
-fails there and is tried again every ten minutes, for four hours. So a
-push reaches the phone within the hour or so, when it is awake and on
-the tailnet.
+fails there and is tried again every ten minutes, for four hours, and
+only the last failure goes to the status page. The phone looks for
+commits only while it is awake and on the tailnet: a push reaches an
+awake phone within the hour or so, a sleeping one after it is woken.
 
 To try what isn't pushed, build it on rocinante and copy it over, which
 the phone accepts as it trusts the builder's signature:

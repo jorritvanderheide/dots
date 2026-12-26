@@ -104,8 +104,6 @@
             };
           };
 
-          # For a rebuild on the phone: Nix runs git to fetch this flake and
-          # its git inputs.
           hardware.fairphone5 = {
             enable = true;
 
@@ -114,8 +112,18 @@
             fingerprint.enable = true;
           };
 
+          # A failed try is routine here, so only the last one is reported
+          # (comin.nix).
+          my.comin.reportRetries = false;
+
           nix.settings = {
             substituters = [ "https://cache.bw20.nl" ];
+
+            # NixOS marks the system itself and a few small parts of it as
+            # not worth downloading, to be built where they are used. Here
+            # nothing is built (max-jobs), so those come from the cache
+            # too.
+            always-allow-substitutes = true;
 
             # dapple's cache (nix-cache.nix), which builds this system from
             # main every hour: the kernel and GNOME Mobile are on no other.
@@ -173,7 +181,8 @@
 
           # Four hours of tries, where the other hosts get half an hour
           # (comin.nix): a try fails until dapple has built the commit, up
-          # to an hour after the push, and longer when a pin moved.
+          # to an hour after the push, and longer when a pin moved, and
+          # right after the phone wakes, before it reaches the cache.
           services.comin.buildAttemptsLimit = 24;
 
           # WirePlumber too: it finds the cameras, through the libcamera

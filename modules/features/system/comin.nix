@@ -17,6 +17,7 @@
       ...
     }:
     let
+      cfg = config.my.comin;
       url = "${inputs.self.lib.site.statusPage}/api/v1/endpoints/deploys_${config.networking.hostName}/external";
 
       # On a desktop, also a notification in the person's session, through
@@ -36,6 +37,23 @@
         fi
       '';
 
+      # Where a failed build is routine (my.comin.reportRetries), only the
+      # last try's failure is told. comin doesn't say which try it is, so
+      # this counts them, per commit, next to comin's own state.
+      quiet = lib.optionalString (!cfg.reportRetries) ''
+        if [[ "$COMIN_PHASE" == build && ( -n "$COMIN_ERROR_MSG" || "$COMIN_STATUS" == failed ) ]]; then
+          tries=0
+          if read -r sha count < /var/lib/comin/report-tries && [[ "$sha" == "$COMIN_GIT_SHA" ]]; then
+            tries="$count"
+          fi 2>/dev/null
+          tries=$((tries + 1))
+          echo "$COMIN_GIT_SHA $tries" > /var/lib/comin/report-tries
+          if ((tries < ${toString config.services.comin.buildAttemptsLimit})); then
+            exit 0
+          fi
+        fi
+      '';
+
       # Run after each build and each deployment: a failure of either, or a
       # deployment that worked, goes to the status page (gatus.nix) as
       # deploys/<host>, and in the notification. A build that worked is told
@@ -52,6 +70,7 @@
         # The header on stdin, not in curl's arguments, which any local
         # user can read.
         text = ''
+          ${quiet}
           ${notify}
           if [[ -n "$COMIN_ERROR_MSG" || "$COMIN_STATUS" == failed ]]; then
             query=(--data-urlencode success=false --data-urlencode "error=$COMIN_PHASE of ''${COMIN_GIT_SHA:0:12} failed: ''${COMIN_ERROR_MSG:0:300}")
@@ -92,6 +111,17 @@
     in
     {
       imports = [ inputs.comin.nixosModules.comin ];
+
+      options.my.comin.reportRetries = lib.mkOption {
+        type = lib.types.bool;
+        default = true;
+        description = ''
+          Whether each failed build try goes to the status page and the
+          session, or only the last one, when comin gives up on the
+          commit. Off where a try fails as a matter of course: babieca,
+          which waits for dapple to build its system.
+        '';
+      };
 
       config = {
         sops.secrets.gatus_push_token = { };
