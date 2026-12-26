@@ -299,7 +299,7 @@ logs that device out.
 | **rocinante** | Framework 13 (13th gen Intel) laptop | Niri with the Weinig shell |
 | **dapple** | Geekom A5 home server | Headscale and the services in [section 5](#5-services-on-dapple), backed up to Storj |
 | **clavileno** | Small form factor PC with an RTX 3080, on the home Wi-Fi | Steam's Big Picture in gamescope, logged in at boot, with no desktop |
-| **babieca** | Fairphone 5 ([The phone](#the-phone)) | GNOME Mobile |
+| **babieca** | Fairphone 5 ([The phone](#the-phone)) | GNOME Mobile, with a niri session beside it where its shell is built |
 
 Every host but babieca gets the same core: ZFS on LUKS, secure boot, a root
 that rolls back on boot and sops secrets, with home-manager and fish on

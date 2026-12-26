@@ -46,6 +46,7 @@
           inherit (inputs.self.lib.site) user;
         in
         {
+          environment.etc."niri/config.kdl".source = ./niri.kdl;
           home-manager.users.${user}.home.stateVersion = "26.11";
           my.ssh-server.allowedUsers = [ user ];
           networking.hostName = "babieca";
@@ -103,6 +104,36 @@
               settings.general.backend = "drm";
             };
           };
+
+          environment.systemPackages = [
+            pkgs.nwg-drawer
+
+            # To run a shell's QML from a checkout, without a rebuild.
+            pkgs.quickshell
+
+            # The power button under niri: the screen off and on, and the
+            # touchscreen with it, or a touch would wake the screen in a
+            # pocket. niri turns the screen on at any key press, this one
+            # too, before the bind runs, and doesn't say which state it
+            # is in, so a file remembers that this turned it off.
+            (pkgs.writeShellScriptBin "screen-toggle" ''
+              off="$XDG_RUNTIME_DIR/screen-off"
+              for name in /sys/class/input/input*/name; do
+                if [[ "$(<"$name")" == "Goodix Berlin Capacitive TouchScreen" ]]; then
+                  touch="''${name%name}inhibited"
+                fi
+              done
+              if [[ -e "$off" ]]; then
+                rm "$off"
+                echo 0 > "$touch"
+              else
+                : > "$off"
+                echo 1 > "$touch"
+                niri msg action power-off-monitors
+              fi
+            '')
+            pkgs.squeekboard
+          ];
 
           hardware.fairphone5 = {
             enable = true;
@@ -197,6 +228,12 @@
             ])
           ];
 
+          # Stock niri as a second session, GNOME staying the default: where
+          # the phone's shell is built and tried. Volume up is the overview,
+          # volume down an app grid (niri.kdl); a config in ~/.config/niri
+          # goes before it, and niri reloads that as it is saved.
+          programs.niri.enable = true;
+
           # Four hours of tries, where the other hosts get half an hour
           # (comin.nix): a try fails until dapple has built the commit, up
           # to an hour after the push, and longer when a pin moved, and
@@ -215,6 +252,13 @@
             enable = true;
             openFirewall = true;
           };
+
+          # The touchscreen's switch (inhibited: no events, powered down)
+          # for the people at the phone, the video group, where the kernel
+          # gives it to root alone. For screen-toggle.
+          services.udev.extraRules = ''
+            ACTION=="add", SUBSYSTEM=="input", KERNEL=="input*", ATTR{name}=="Goodix Berlin Capacitive TouchScreen", RUN+="${lib.getExe' pkgs.coreutils "chgrp"} video /sys%p/inhibited", RUN+="${lib.getExe' pkgs.coreutils "chmod"} g+w /sys%p/inhibited"
+          '';
 
           # The phone's own age key, made on it (README, "The phone"). On
           # the root, so as safe as its passphrase.
