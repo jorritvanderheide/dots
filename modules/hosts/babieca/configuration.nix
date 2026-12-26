@@ -176,13 +176,6 @@
           # to an hour after the push, and longer when a pin moved.
           services.comin.buildAttemptsLimit = 24;
 
-          # The disk's passphrase at boot is the login: whoever typed it gets
-          # the session, and the lock screen takes over from there.
-          services.displayManager.autoLogin = {
-            inherit user;
-            enable = true;
-          };
-
           # WirePlumber too: it finds the cameras, through the libcamera
           # plugin of the PipeWire it is built with.
           services.pipewire = {
