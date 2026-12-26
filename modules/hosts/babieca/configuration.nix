@@ -149,6 +149,12 @@
             # `--option max-jobs 4`.
             max-jobs = 0;
 
+            # Nix remembers for an hour that a cache didn't have a path.
+            # comin, asking every ten minutes from before dapple had built a
+            # commit, still didn't see it an hour after. Not remembered
+            # here, so each try asks.
+            narinfo-cache-negative-ttl = 0;
+
             # The cache's key, and the one nixbuild.net signs this account's
             # builds with. With the second a system built through that
             # builder on rocinante can be copied here over SSH (README,
