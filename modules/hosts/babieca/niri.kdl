@@ -145,5 +145,5 @@ binds {
     // the host's configuration). On the lock screen as well, which it
     // brings up: without that the press that wakes the phone would leave
     // the touchscreen off under the keys for the PIN.
-    XF86PowerOff allow-when-locked=true { spawn "screen-toggle"; }
+    XF86PowerOff allow-when-locked=true repeat=false { spawn "screen-toggle"; }
 }
