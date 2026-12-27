@@ -159,6 +159,9 @@
               if [[ -e "$off" ]] || systemctl --user --quiet is-active weinig-lock; then
                 rm -f "$off"
                 echo 0 > "$touch"
+                # The lock screen went dark with the screen, and comes back
+                # in its wave.
+                weinig lock-wake || true
               else
                 : > "$off"
                 echo 1 > "$touch"
