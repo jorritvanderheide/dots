@@ -1,0 +1,54 @@
+/* The on-screen keyboard in Weinig's tones: its ground under keys a step
+   up from it, and what is pressed or held turned around, ink under ground.
+   Only squeekboard has these nodes, so no other GTK 3 app is touched. */
+sq_view {
+    background-color: #000000;
+    border: none;
+    box-shadow: none;
+    color: #f2f2f2;
+    font-family: Inter, sans-serif;
+}
+
+sq_view sq_button {
+    background: #1a1a1a;
+    border: none;
+    border-radius: 10px;
+    box-shadow: none;
+    color: #f2f2f2;
+}
+
+sq_view sq_button.altline,
+sq_view sq_button.special,
+sq_view sq_button.special-2,
+sq_view sq_button.special-3,
+sq_view sq_button.wide,
+sq_view sq_button.change-view,
+sq_view sq_button.change-view-2,
+sq_view sq_button.change-view-3,
+sq_view sq_button.emoji-group,
+sq_view sq_button.character-group,
+sq_view sq_button.subtle-highlight,
+sq_view sq_button.subtle-highlight-2 {
+    background: #0e0e0e;
+    border: none;
+    color: #7a7a7a;
+}
+
+sq_view sq_button.placeholder,
+sq_view sq_button.placeholder-2 {
+    background: #000000;
+}
+
+sq_view sq_button:active,
+sq_view sq_button.latched,
+sq_view sq_button.locked,
+sq_view #Return {
+    background: #f2f2f2;
+    border: none;
+    color: #000000;
+}
+
+sq_view #Return:active {
+    background: #7a7a7a;
+    color: #000000;
+}

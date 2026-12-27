@@ -48,7 +48,6 @@
         in
         {
           environment.etc."niri/config.kdl".source = ./niri.kdl;
-          home-manager.users.${user}.home.stateVersion = "26.11";
           my.ssh-server.allowedUsers = [ user ];
           networking.hostName = "babieca";
           system.stateVersion = "26.11";
@@ -178,6 +177,14 @@
             # The reader in the power button, for GNOME's lock screen once a
             # finger is enrolled (Settings, Users). Not for sudo.
             fingerprint.enable = true;
+          };
+
+          home-manager.users.${user} = {
+            home.stateVersion = "26.11";
+
+            # squeekboard has its style built in and reads no file of its own,
+            # but as a GTK 3 app it takes the user's CSS over it.
+            xdg.configFile."gtk-3.0/gtk.css".source = ./keyboard.css;
           };
 
           # A failed try is routine here, so only the last one is reported
