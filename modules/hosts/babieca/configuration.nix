@@ -12,6 +12,7 @@
   flake.nixosConfigurations.babieca = inputs.nixpkgs-babieca.lib.nixosSystem {
     modules = [
       inputs.nixos-fairphone-fp5.nixosModules.gnome-mobile
+      inputs.weinig-shell.nixosModules.default
     ]
     ++ (with inputs.self.nixosModules; [
       home-manager
@@ -46,7 +47,6 @@
           inherit (inputs.self.lib.site) user;
         in
         {
-          environment.etc."mako/config".source = ./mako.conf;
           environment.etc."niri/config.kdl".source = ./niri.kdl;
           home-manager.users.${user}.home.stateVersion = "26.11";
           my.ssh-server.allowedUsers = [ user ];
@@ -114,14 +114,7 @@
           };
 
           environment.systemPackages = [
-            # Shows notifications in the niri session, and sends one.
-            pkgs.libnotify
-            pkgs.mako
-
             pkgs.nwg-drawer
-
-            # To run a shell's QML from a checkout, without a rebuild.
-            pkgs.quickshell
 
             # What the shell will do itself, until there is one. The app grid
             # goes when the overview opens, which it would lie over (by the
@@ -273,15 +266,35 @@
             ])
           ];
 
-          # niri as a second session, GNOME staying the default: where the
-          # phone's shell is built and tried (niri.kdl; a config in
-          # ~/.config/niri goes before it, and niri reloads that as it is
-          # saved). Weinig's niri, built with this nixpkgs, for its gestures
-          # on the bottom edge of the touchscreen: up is home, up and a
-          # pause the overview, along it the app next to this one.
-          programs.niri = {
+          # niri as a second session, GNOME staying the default, with Weinig as
+          # its shell in the form of a phone: a status bar, which the shade
+          # with what is switched and the notifications comes down from, and
+          # the line along the bottom. Weinig's niri with it, for its gestures
+          # on that line: up is home, up and a pause the overview, along it
+          # the app next to this one.
+          programs.weinig = {
             enable = true;
-            package = pkgs.callPackage "${inputs.weinig-shell}/nix/niri-package.nix" { };
+            form = "phone";
+            launcher.enable = false;
+            lock.enable = false;
+            login.enable = false;
+            niri.enable = false;
+            system.appLaunch.enable = false;
+            system.keyring.enable = false;
+            system.terminal.enable = false;
+            wallpaper.interval = null;
+
+            # What a desktop has and this doesn't yet, or has from GNOME: the
+            # greeter and the keyring are GDM's, nothing locks the screen,
+            # and niri's config is niri.kdl rather than Weinig's.
+            idle.enable = false;
+
+            # The camera's hole, which the status bar is as tall as.
+            phone.cutout = 44;
+
+            # The folder itself, as on the desktops: what is in it is home's
+            # wallpaper, as a dot matrix. Only by hand does it change.
+            wallpaper.directory = "${config.users.users.${user}.home}/Pictures/Wallpapers";
           };
 
           # Four hours of tries, where the other hosts get half an hour
@@ -356,7 +369,7 @@
 
           # What turns those gestures on: the edge's height, in logical
           # pixels.
-          systemd.user.services.niri.environment.WEINIG_TOUCH_EDGE = "14";
+          systemd.user.services.niri.environment.WEINIG_TOUCH_EDGE = "16";
 
           users.users.${user} = {
             isNormalUser = true;

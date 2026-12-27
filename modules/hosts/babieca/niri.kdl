@@ -20,10 +20,6 @@ spawn-at-startup "kgx"
 // the apps stay in the order they were used in.
 spawn-at-startup "niri-follow"
 
-// Notifications, until the shell shows its own: a deploy by comin among
-// them (mako.conf).
-spawn-at-startup "mako" "--config" "/etc/mako/config"
-
 input {
     // niri's own answer to the power button is to suspend, and the press
     // that wakes the phone then suspends it again.
