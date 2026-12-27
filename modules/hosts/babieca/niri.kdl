@@ -1,7 +1,45 @@
-// niri on the phone until it has a shell: one full-width window per
-// screen, an on-screen keyboard, and the volume keys in place of a
-// keyboard.
+// niri on the phone, under Weinig's shell: one full-width window per
+// screen, and an on-screen keyboard.
 prefer-no-csd
+
+// No list of keys at the start: there are none to press.
+hotkey-overlay {
+    skip-at-startup
+}
+
+// Quicker to their place than niri's springs: off fast and easing in, on
+// the curve Android's sheets have. What closes goes the other way, faster.
+animations {
+    workspace-switch {
+        duration-ms 260
+        curve "cubic-bezier" 0.05 0.7 0.1 1
+    }
+
+    horizontal-view-movement {
+        duration-ms 260
+        curve "cubic-bezier" 0.05 0.7 0.1 1
+    }
+
+    window-movement {
+        duration-ms 260
+        curve "cubic-bezier" 0.05 0.7 0.1 1
+    }
+
+    overview-open-close {
+        duration-ms 260
+        curve "cubic-bezier" 0.05 0.7 0.1 1
+    }
+
+    window-open {
+        duration-ms 220
+        curve "cubic-bezier" 0.05 0.7 0.1 1
+    }
+
+    window-close {
+        duration-ms 160
+        curve "cubic-bezier" 0.3 0 0.8 0.15
+    }
+}
 
 // One workspace holds every app, next to each other. The empty one niri
 // keeps below it is home: nothing opens there.
@@ -9,15 +47,18 @@ workspace "apps"
 
 window-rule {
     open-on-workspace "apps"
+
+    // And the view goes there with it. Left to niri, only an app that was
+    // started with a token to say so takes the focus on a workspace that
+    // isn't in view, so that some opened from home and stayed out of sight.
+    open-focused true
 }
 
 // squeekboard only shows itself when GNOME's setting for a screen keyboard is on.
 spawn-sh-at-startup "gsettings set org.gnome.desktop.a11y.applications screen-keyboard-enabled true; exec squeekboard"
-spawn-at-startup "kgx"
 
 // What follows niri's events until the shell does (niri-follow in the
-// host's configuration): the app grid goes when the overview opens, and
-// the apps stay in the order they were used in.
+// host's configuration): the apps stay in the order they were used in.
 spawn-at-startup "niri-follow"
 
 input {
@@ -64,16 +105,13 @@ layout {
 }
 
 binds {
-    XF86AudioRaiseVolume { toggle-overview; }
+    // The volume, which the shell sets and shows.
+    XF86AudioRaiseVolume allow-when-locked=true { spawn "weinig" "msg" "volume" "up"; }
+    XF86AudioLowerVolume allow-when-locked=true { spawn "weinig" "msg" "volume" "down"; }
 
     // Home, for the gesture on the bottom edge (Weinig's niri), until there
     // is one: the empty workspace below the apps.
     XF86HomePage { focus-workspace-down; }
-
-    // Two columns fit the screen: its tiles don't get narrower. The grid
-    // leaves when an app starts, and
-    // takes the overview with it.
-    XF86AudioLowerVolume { spawn-sh "nwg-drawer -c 2 -is 56 -nocats -nofs; niri msg action close-overview"; }
 
     // The screen off and on, the touchscreen with it (screen-toggle in
     // the host's configuration).

@@ -114,12 +114,8 @@
           };
 
           environment.systemPackages = [
-            pkgs.nwg-drawer
-
-            # What the shell will do itself, until there is one. The app grid
-            # goes when the overview opens, which it would lie over (by the
-            # name its process has, the wrapper's, cut to fifteen letters).
-            # And an app that has had the screen for three seconds moves to
+            # What the shell will do itself, and doesn't yet: an app that has
+            # had the screen for three seconds moves to
             # the start of the row, so that the row is in the order of use, the
             # last used on the left: not at once, so that going back and
             # forth along the bottom edge finds the apps where they were.
@@ -128,7 +124,6 @@
               niri msg event-stream | while read -r line; do
                 case "$line" in
                   "Overview toggled: true")
-                    pkill -x .nwg-drawer-wra
                     [[ -n "$pending" ]] && kill "$pending" 2>/dev/null
                     ;;
                   "Window focus changed: Some("*)
@@ -143,11 +138,11 @@
               done
             '')
 
-            # The power button under niri: the screen off and on, and the
-            # touchscreen with it, or a touch would wake the screen in a
-            # pocket. niri turns the screen on at any key press, this one
-            # too, before the bind runs, and doesn't say which state it
-            # is in, so a file remembers that this turned it off.
+            # The power button under niri: the screen locked and off, and on
+            # again, and the touchscreen with it, or a touch would wake the
+            # screen in a pocket. niri turns the screen on at any key press,
+            # this one too, before the bind runs, and doesn't say which state
+            # it is in, so a file remembers that this turned it off.
             (pkgs.writeShellScriptBin "screen-toggle" ''
               off="$XDG_RUNTIME_DIR/screen-off"
               for name in /sys/class/input/input*/name; do
@@ -161,6 +156,7 @@
               else
                 : > "$off"
                 echo 1 > "$touch"
+                weinig lock-session --now
                 niri msg action power-off-monitors
               fi
             '')
@@ -276,18 +272,29 @@
             enable = true;
             form = "phone";
             launcher.enable = false;
-            lock.enable = false;
-            login.enable = false;
             niri.enable = false;
             system.appLaunch.enable = false;
             system.keyring.enable = false;
             system.terminal.enable = false;
             wallpaper.interval = null;
 
+            # A phone is put down sooner than a laptop is left: locked and
+            # dark after a minute, asleep after five. The lock screen has the
+            # keys for a PIN, and takes a finger on the reader as well.
+            idle = {
+              lockAfter = 60;
+              screenOffAfter = 60;
+              suspendAfter = 300;
+            };
+
             # What a desktop has and this doesn't yet, or has from GNOME: the
-            # greeter and the keyring are GDM's, nothing locks the screen,
-            # and niri's config is niri.kdl rather than Weinig's.
-            idle.enable = false;
+            # greeter and the keyring are GDM's, and niri's config is niri.kdl
+            # rather than Weinig's.
+            login.enable = false;
+
+            # Its patched niri, which has the gestures on the line: without
+            # this it is nixpkgs' own, and the line does nothing.
+            niri.patches = true;
 
             # The camera's hole, which the status bar is as tall as.
             phone.cutout = 44;
