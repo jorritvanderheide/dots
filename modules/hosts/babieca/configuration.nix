@@ -145,6 +145,10 @@
             # the press is always the one that wakes it, as the screen may
             # have gone off by being idle, which leaves no file: from the
             # lock screen it goes dark again by itself, after that minute.
+            # It goes dark by the lock's wave to black, which takes most of a
+            # second, and is off before it locks, which niri does as well
+            # with the screen off, so that the lock screen is first seen when
+            # it comes back on.
             (pkgs.writeShellScriptBin "screen-toggle" ''
               off="$XDG_RUNTIME_DIR/screen-off"
               for name in /sys/class/input/input*/name; do
@@ -158,7 +162,8 @@
               else
                 : > "$off"
                 echo 1 > "$touch"
-                weinig lock-session --now
+                weinig lock-session --dark &
+                sleep 1
                 niri msg action power-off-monitors
               fi
             '')
