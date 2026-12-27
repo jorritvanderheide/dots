@@ -58,8 +58,6 @@
           # on-screen keyboard. The filesystem inside keeps its label, so
           # the hardware module still finds the root.
           boot.initrd = {
-            luks.devices.root.device = "/dev/disk/by-partlabel/nixos";
-
             # unl0kr's module asks for a PC's input drivers, which this
             # kernel doesn't have either.
             availableKernelModules = lib.genAttrs [
@@ -77,6 +75,15 @@
               "algif_hash"
               "algif_skcipher"
             ];
+
+            luks.devices.root = {
+              device = "/dev/disk/by-partlabel/nixos";
+
+              # Five minutes for the passphrase, then off: a phone that
+              # was turned on in a pocket doesn't sit at the prompt with
+              # its screen on until the battery is empty.
+              timeout = 300;
+            };
 
             # The passphrase is asked for before the panel and the
             # touchscreen are there (they take two and a half seconds), and
@@ -134,6 +141,12 @@
             '')
             pkgs.squeekboard
           ];
+
+          # The root is only there once the passphrase is in, so no limit of
+          # its own on waiting for it, where systemd's is a minute and a
+          # half. The prompt's five minutes (boot.initrd.luks, above) are
+          # the limit.
+          fileSystems."/".options = [ "x-systemd.device-timeout=0" ];
 
           hardware.fairphone5 = {
             enable = true;
