@@ -273,11 +273,16 @@
             ])
           ];
 
-          # Stock niri as a second session, GNOME staying the default: where
-          # the phone's shell is built and tried. Volume up is the overview,
-          # volume down an app grid (niri.kdl); a config in ~/.config/niri
-          # goes before it, and niri reloads that as it is saved.
-          programs.niri.enable = true;
+          # niri as a second session, GNOME staying the default: where the
+          # phone's shell is built and tried (niri.kdl; a config in
+          # ~/.config/niri goes before it, and niri reloads that as it is
+          # saved). Weinig's niri, built with this nixpkgs, for its gestures
+          # on the bottom edge of the touchscreen: up is home, up and a
+          # pause the overview, along it the app next to this one.
+          programs.niri = {
+            enable = true;
+            package = pkgs.callPackage "${inputs.weinig-shell}/nix/niri-package.nix" { };
+          };
 
           # Four hours of tries, where the other hosts get half an hour
           # (comin.nix): a try fails until dapple has built the commit, up
@@ -348,6 +353,10 @@
               exit 1
             '';
           };
+
+          # What turns those gestures on: the edge's height, in logical
+          # pixels.
+          systemd.user.services.niri.environment.WEINIG_TOUCH_EDGE = "14";
 
           users.users.${user} = {
             isNormalUser = true;
