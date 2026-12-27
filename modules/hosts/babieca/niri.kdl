@@ -3,9 +3,26 @@
 // keyboard.
 prefer-no-csd
 
+// One workspace holds every app, next to each other. The empty one niri
+// keeps below it is home: nothing opens there.
+workspace "apps"
+
+window-rule {
+    open-on-workspace "apps"
+}
+
 // squeekboard only shows itself when GNOME's setting for a screen keyboard is on.
 spawn-sh-at-startup "gsettings set org.gnome.desktop.a11y.applications screen-keyboard-enabled true; exec squeekboard"
 spawn-at-startup "kgx"
+
+// What follows niri's events until the shell does (niri-follow in the
+// host's configuration): the app grid goes when the overview opens, and
+// the apps stay in the order they were used in.
+spawn-at-startup "niri-follow"
+
+// Notifications, until the shell shows its own: a deploy by comin among
+// them (mako.conf).
+spawn-at-startup "mako" "--config" "/etc/mako/config"
 
 input {
     // niri's own answer to the power button is to suspend, and the press
@@ -14,11 +31,37 @@ input {
 }
 
 overview {
-    zoom 0.4
+    zoom 0.65
+
+    // Only the windows show: no card for a workspace, so the empty one
+    // below is not there to see.
+    workspace-shadow {
+        off
+    }
+}
+
+// Weinig's wallpaper is what is behind the overview, and behind home, where
+// the workspace has no ground of its own: not a part of a workspace, which
+// would shrink with it.
+layer-rule {
+    match namespace="^weinig-wallpaper$"
+    place-within-backdrop true
 }
 
 layout {
-    gaps 0
+    // Room between the windows, which shows in the overview and while one
+    // slides to the next. The struts take it back at the screen's edges,
+    // so a window still fills the screen.
+    gaps 32
+
+    struts {
+        left -32
+        right -32
+        top -32
+        bottom -32
+    }
+
+    background-color "transparent"
     default-column-width { proportion 1.0; }
     focus-ring { off; }
     border { off; }
@@ -26,6 +69,10 @@ layout {
 
 binds {
     XF86AudioRaiseVolume { toggle-overview; }
+
+    // Home, for the gesture on the bottom edge (Weinig's niri), until there
+    // is one: the empty workspace below the apps.
+    XF86HomePage { focus-workspace-down; }
 
     // Two columns fit the screen: its tiles don't get narrower. The grid
     // leaves when an app starts, and

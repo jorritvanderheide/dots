@@ -46,6 +46,7 @@
           inherit (inputs.self.lib.site) user;
         in
         {
+          environment.etc."mako/config".source = ./mako.conf;
           environment.etc."niri/config.kdl".source = ./niri.kdl;
           home-manager.users.${user}.home.stateVersion = "26.11";
           my.ssh-server.allowedUsers = [ user ];
@@ -113,10 +114,41 @@
           };
 
           environment.systemPackages = [
+            # Shows notifications in the niri session, and sends one.
+            pkgs.libnotify
+            pkgs.mako
+
             pkgs.nwg-drawer
 
             # To run a shell's QML from a checkout, without a rebuild.
             pkgs.quickshell
+
+            # What the shell will do itself, until there is one. The app grid
+            # goes when the overview opens, which it would lie over (by the
+            # name its process has, the wrapper's, cut to fifteen letters).
+            # And an app that has had the screen for three seconds moves to
+            # the start of the row, so that the row is in the order of use, the
+            # last used on the left: not at once, so that going back and
+            # forth along the bottom edge finds the apps where they were.
+            (pkgs.writeShellScriptBin "niri-follow" ''
+              pending=
+              niri msg event-stream | while read -r line; do
+                case "$line" in
+                  "Overview toggled: true")
+                    pkill -x .nwg-drawer-wra
+                    [[ -n "$pending" ]] && kill "$pending" 2>/dev/null
+                    ;;
+                  "Window focus changed: Some("*)
+                    [[ -n "$pending" ]] && kill "$pending" 2>/dev/null
+                    (
+                      sleep 3
+                      niri msg overview-state | grep -q closed && niri msg action move-column-to-first
+                    ) &
+                    pending=$!
+                    ;;
+                esac
+              done
+            '')
 
             # The power button under niri: the screen off and on, and the
             # touchscreen with it, or a touch would wake the screen in a
