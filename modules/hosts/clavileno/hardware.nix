@@ -7,8 +7,47 @@
     }:
     let
       nvidia = config.boot.kernelPackages.nvidiaPackages.stable;
+
+      inherit (config.boot.kernelPackages) kernel kernelModuleMakeFlags;
+      kernelBuild = "${kernel.dev}/lib/modules/${kernel.modDirVersion}/build";
+
+      # The kernel's own btusb with one patch, built alone against the
+      # running kernel instead of rebuilding the kernel for it.
+      btusb = pkgs.stdenv.mkDerivation {
+        inherit (kernel) src version;
+        buildFlags = [ "modules" ];
+        installTargets = [ "modules_install" ];
+        nativeBuildInputs = kernel.moduleBuildDependencies;
+        patches = [ ./patches/btusb-barrot-no-extended-scan.patch ];
+        pname = "btusb-barrot";
+
+        makeFlags = kernelModuleMakeFlags ++ [
+          "-C"
+          kernelBuild
+          "M=$(PWD)/drivers/bluetooth"
+          "INSTALL_MOD_PATH=${placeholder "out"}"
+        ];
+
+        # The directory's Makefile builds every Bluetooth driver.
+        postPatch = ''
+          echo 'obj-m := btusb.o' > drivers/bluetooth/Kbuild
+        '';
+
+        # Only the Bluetooth drivers' directory of the kernel's source.
+        unpackPhase = ''
+          tar -xf $src --strip-components=1 --wildcards '*/drivers/bluetooth/*'
+        '';
+      };
     in
     {
+      # Bluetooth is a USB dongle (USB2.0-BT, Barrot, 33fa:0010). It says it
+      # scans the Bluetooth 5 way and resets when asked to: hci0 came and
+      # went every three seconds ("command 0x2041 tx timeout"), and no
+      # controller connects without a scan. The patch has the kernel scan
+      # and connect the older way. In updates/, which depmod prefers to the
+      # kernel's own btusb. Drop it once the kernel has the quirk.
+      boot.extraModulePackages = [ btusb ];
+
       # The ROG Strix B550-I's fan headers, on its Nuvoton chip, which
       # nct6775 drives through ASUS's WMI interface on this board. Not
       # loaded by itself: without it no fan can be set (fan-control.nix).
@@ -129,6 +168,15 @@
           version = 7;
         };
       };
+
+      # The board's own Bluetooth, the USB half of its Intel AX200, left the
+      # USB bus by itself and didn't come back until a later boot, the
+      # controllers gone with it. Switched off whenever it does show up, so
+      # that the controllers' bonds are with the dongle alone. Its Wi-Fi
+      # half is on PCIe and stays.
+      services.udev.extraRules = ''
+        ACTION=="add", SUBSYSTEM=="usb", ATTR{idVendor}=="8087", ATTR{idProduct}=="0029", ATTR{authorized}="0"
+      '';
 
       # Loads the NVIDIA driver; no X server runs (gamescope draws straight
       # to the display).

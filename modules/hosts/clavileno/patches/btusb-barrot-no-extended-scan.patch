@@ -1,0 +1,25 @@
+Bluetooth: btusb: no extended scan or connect on Barrot controllers
+
+A Barrot 33fa:0010 dongle advertises LE Set Extended Scan Parameters
+(0x2041), never answers it and resets: the command times out, the
+dongle leaves the USB bus and comes back, and bluetoothd's background
+scan sends it again. Mark extended scan as broken, and extended create
+connection with it, so the legacy LE commands are used for both.
+
+--- a/drivers/bluetooth/btusb.c
++++ b/drivers/bluetooth/btusb.c
+@@ -4336,6 +4336,14 @@
+ 		hci_set_quirk(hdev, HCI_QUIRK_BROKEN_WRITE_AUTH_PAYLOAD_TIMEOUT);
+ 	}
+ 
++	if (id->driver_info & BTUSB_BARROT) {
++		/* Support is advertised, but LE Set Extended Scan Parameters
++		 * times out and the controller resets.
++		 */
++		hci_set_quirk(hdev, HCI_QUIRK_BROKEN_EXT_SCAN);
++		hci_set_quirk(hdev, HCI_QUIRK_BROKEN_EXT_CREATE_CONN);
++	}
++
+ 	if (!reset)
+ 		hci_set_quirk(hdev, HCI_QUIRK_RESET_ON_CLOSE);
+ 
