@@ -242,14 +242,16 @@
               pkgs.networkmanager
             ];
 
-            # A few tries: comin's socket comes a moment after its unit.
+            # A few tries: comin's socket comes a moment after its unit. comin
+            # refuses to resume what isn't suspended, and the other way
+            # round, which is the state asked for.
             script = ''
               action=resume
               if [[ "$(nmcli -g METERED general)" == yes* ]]; then
                 action=suspend
               fi
               for _ in {1..10}; do
-                if comin "$action"; then
+                if out="$(comin "$action" 2>&1)" || [[ "$out" == *"suspended"* ]]; then
                   exit 0
                 fi
                 sleep 1
