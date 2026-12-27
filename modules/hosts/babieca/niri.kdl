@@ -67,6 +67,17 @@ window-rule {
     open-maximized-to-edges false
 }
 
+// Every window fills the screen: a dialog too, which niri would float at
+// the size it asks for, and an app that sets itself a width of its own,
+// by the least width a window gets here, the screen's. The height is the
+// room between the bars as it is, less with the keyboard up.
+window-rule {
+    open-floating false
+    default-column-width { proportion 1.0; }
+    min-width 445
+    max-width 445
+}
+
 // squeekboard only shows itself when GNOME's setting for a screen keyboard is on.
 spawn-sh-at-startup "gsettings set org.gnome.desktop.a11y.applications screen-keyboard-enabled true; exec squeekboard"
 
