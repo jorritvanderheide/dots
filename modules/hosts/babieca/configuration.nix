@@ -158,6 +158,9 @@
               done
               if [[ -e "$off" ]] || systemctl --user --quiet is-active weinig-lock; then
                 rm -f "$off"
+                # Off first, also when it is on: after a sleep it has been
+                # seen to say it is on and report no touch, until this.
+                echo 1 > "$touch"
                 echo 0 > "$touch"
                 # The lock screen went dark with the screen, and comes back
                 # in its wave.
