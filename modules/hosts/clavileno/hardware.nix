@@ -43,9 +43,11 @@
       # Bluetooth is a USB dongle (USB2.0-BT, Barrot, 33fa:0010). It says it
       # scans the Bluetooth 5 way and resets when asked to: hci0 came and
       # went every three seconds ("command 0x2041 tx timeout"), and no
-      # controller connects without a scan. The patch has the kernel scan
-      # and connect the older way. In updates/, which depmod prefers to the
-      # kernel's own btusb. Drop it once the kernel has the quirk.
+      # controller connects without a scan. It takes the older commands
+      # only when it never got a newer one, so the patch has the kernel
+      # scan, connect and advertise the older way. In updates/, which
+      # depmod prefers to the kernel's own btusb. Drop it once the kernel
+      # has the quirk.
       boot.extraModulePackages = [ btusb ];
 
       # The ROG Strix B550-I's fan headers, on its Nuvoton chip, which
