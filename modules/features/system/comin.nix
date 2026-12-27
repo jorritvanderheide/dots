@@ -90,7 +90,10 @@
       # system profile alone, so a reboot went back to the last
       # nixos-rebuild. A deployment from main goes in the system profile
       # too, and so in the boot menu. Not testing-<host>'s, which a reboot
-      # is meant to undo. If that fails, the report says so.
+      # is meant to undo. If that fails, the report says so. Not where
+      # systemd-boot is the loader (babieca): it lists comin's profile
+      # itself, and a second profile would be every system twice in its
+      # menu.
       deployed = pkgs.writeShellApplication {
         name = "comin-deployed";
         runtimeInputs = [ config.nix.package ];
@@ -144,7 +147,6 @@
           enable = true;
           buildRetryTimer = 600;
           postBuildCommand = lib.getExe report;
-          postDeploymentCommand = lib.getExe deployed;
           sshAllowedSignersPath = "${pkgs.writeText "comin-allowed-signers" (
             lib.concatLines inputs.self.lib.commitSigners
           )}";
@@ -171,6 +173,10 @@
           package = inputs.comin.packages.${pkgs.stdenv.hostPlatform.system}.comin.overrideAttrs (old: {
             patches = (old.patches or [ ]) ++ [ ./comin-generation-gc.patch ];
           });
+
+          postDeploymentCommand = lib.getExe (
+            if config.boot.loader.systemd-boot.enable then report else deployed
+          );
 
           remotes = [
             {
