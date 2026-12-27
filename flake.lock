@@ -447,11 +447,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1798392861,
-        "narHash": "sha256-mIkESmzzlnb8KgFRe/hubaHzoXM7Ia7q4nw84Ehb2po=",
+        "lastModified": 1798408047,
+        "narHash": "sha256-oL6e/4mqqxY6hK4NlD3djE3O0MvC39Rf5a6zh/Tghdk=",
         "ref": "refs/heads/main",
-        "rev": "78ad4b7f1efb6af549e8545acd4d52c5d35e7e42",
-        "revCount": 504,
+        "rev": "2a2bf28d9152d61fa514b1ce9926516fd1c23052",
+        "revCount": 520,
         "type": "git",
         "url": "https://codeberg.org/BW20/weinig-shell"
       },
