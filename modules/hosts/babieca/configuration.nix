@@ -320,6 +320,10 @@
             # The folder itself, as on the desktops: what is in it is home's
             # wallpaper, as a dot matrix. Only by hand does it change.
             wallpaper.directory = "${config.users.users.${user}.home}/Pictures/Wallpapers";
+
+            # Larger than a desk's 9, in the screen's own pixels: at a phone's
+            # scale those dots are too fine to see as dots.
+            wallpaper.dotSize = 14;
           };
 
           # Four hours of tries, where the other hosts get half an hour
