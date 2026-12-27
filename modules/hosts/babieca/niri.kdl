@@ -54,6 +54,19 @@ window-rule {
     open-focused true
 }
 
+// Round corners on every window, as round as the shell's are: the shell
+// draws them where the screen meets its bars, and these show in the
+// overview, where a window is away from them.
+window-rule {
+    geometry-corner-radius 20
+    clip-to-geometry true
+
+    // An app that asks to open maximized, as GNOME's Console does when it
+    // was last, is the size it would have been anyway, and niri takes the
+    // round corners off a maximized window.
+    open-maximized-to-edges false
+}
+
 // squeekboard only shows itself when GNOME's setting for a screen keyboard is on.
 spawn-sh-at-startup "gsettings set org.gnome.desktop.a11y.applications screen-keyboard-enabled true; exec squeekboard"
 
@@ -112,6 +125,10 @@ binds {
     // Home, for the gesture on the bottom edge (Weinig's niri), until there
     // is one: the empty workspace below the apps.
     XF86HomePage { focus-workspace-down; }
+
+    // What a swipe down on the on-screen keyboard does (Weinig's niri): it
+    // goes, until a text field asks for it again.
+    XF86Keyboard { spawn "busctl" "--user" "call" "sm.puri.OSK0" "/sm/puri/OSK0" "sm.puri.OSK0" "SetVisible" "b" "false"; }
 
     // The screen off and on, the touchscreen with it (screen-toggle in
     // the host's configuration). On the lock screen as well, which it

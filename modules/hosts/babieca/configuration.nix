@@ -378,8 +378,12 @@
           };
 
           # What turns those gestures on: the edge's height, in logical
-          # pixels.
-          systemd.user.services.niri.environment.WEINIG_TOUCH_EDGE = "16";
+          # pixels, and the layer of the on-screen keyboard, squeekboard's,
+          # which a swipe down on hides (niri.kdl).
+          systemd.user.services.niri.environment = {
+            WEINIG_TOUCH_EDGE = "16";
+            WEINIG_TOUCH_KEYBOARD = "osk";
+          };
 
           users.users.${user} = {
             isNormalUser = true;
