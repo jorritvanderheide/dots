@@ -114,6 +114,8 @@ binds {
     XF86HomePage { focus-workspace-down; }
 
     // The screen off and on, the touchscreen with it (screen-toggle in
-    // the host's configuration).
-    XF86PowerOff { spawn "screen-toggle"; }
+    // the host's configuration). On the lock screen as well, which it
+    // brings up: without that the press that wakes the phone would leave
+    // the touchscreen off under the keys for the PIN.
+    XF86PowerOff allow-when-locked=true { spawn "screen-toggle"; }
 }

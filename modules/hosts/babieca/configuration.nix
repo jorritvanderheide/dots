@@ -142,7 +142,10 @@
             # again, and the touchscreen with it, or a touch would wake the
             # screen in a pocket. niri turns the screen on at any key press,
             # this one too, before the bind runs, and doesn't say which state
-            # it is in, so a file remembers that this turned it off.
+            # it is in, so a file remembers that this turned it off. Locked,
+            # the press is always the one that wakes it, as the screen may
+            # have gone off by being idle, which leaves no file: from the
+            # lock screen it goes dark again by itself, after that minute.
             (pkgs.writeShellScriptBin "screen-toggle" ''
               off="$XDG_RUNTIME_DIR/screen-off"
               for name in /sys/class/input/input*/name; do
@@ -150,8 +153,8 @@
                   touch="''${name%name}inhibited"
                 fi
               done
-              if [[ -e "$off" ]]; then
-                rm "$off"
+              if [[ -e "$off" ]] || systemctl --user --quiet is-active weinig-lock; then
+                rm -f "$off"
                 echo 0 > "$touch"
               else
                 : > "$off"
