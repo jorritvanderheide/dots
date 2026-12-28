@@ -45,9 +45,13 @@
         }:
         let
           inherit (inputs.self.lib.site) user;
+
+          # As the kernel names it, for unl0kr to wait for and for Weinig
+          # to switch off with the screen.
+          touchscreen = "Goodix Berlin Capacitive TouchScreen";
         in
         {
-          environment.etc."niri/config.kdl".source = ./niri.kdl;
+          home-manager.users.${user}.home.stateVersion = "26.11";
           my.ssh-server.allowedUsers = [ user ];
           networking.hostName = "babieca";
           system.stateVersion = "26.11";
@@ -91,7 +95,7 @@
             # it can wait for.
             services.udev.rules = ''
               SUBSYSTEM=="graphics", KERNEL=="fb0", TAG+="systemd"
-              SUBSYSTEM=="input", KERNEL=="event*", ATTRS{name}=="Goodix Berlin Capacitive TouchScreen", TAG+="systemd", ENV{SYSTEMD_ALIAS}+="/dev/input/touchscreen"
+              SUBSYSTEM=="input", KERNEL=="event*", ATTRS{name}=="${touchscreen}", TAG+="systemd", ENV{SYSTEMD_ALIAS}+="/dev/input/touchscreen"
             '';
 
             systemd.paths.unl0kr-agent = rec {
@@ -112,70 +116,6 @@
             };
           };
 
-          environment.systemPackages = [
-            # What the shell will do itself, and doesn't yet: an app that has
-            # had the screen for three seconds moves to
-            # the start of the row, so that the row is in the order of use, the
-            # last used on the left: not at once, so that going back and
-            # forth along the bottom edge finds the apps where they were.
-            (pkgs.writeShellScriptBin "niri-follow" ''
-              pending=
-              niri msg event-stream | while read -r line; do
-                case "$line" in
-                  "Overview toggled: true")
-                    [[ -n "$pending" ]] && kill "$pending" 2>/dev/null
-                    ;;
-                  "Window focus changed: Some("*)
-                    [[ -n "$pending" ]] && kill "$pending" 2>/dev/null
-                    (
-                      sleep 3
-                      niri msg overview-state | grep -q closed && niri msg action move-column-to-first
-                    ) &
-                    pending=$!
-                    ;;
-                esac
-              done
-            '')
-
-            # The power button under niri: the screen locked and off, and on
-            # again, and the touchscreen with it, or a touch would wake the
-            # screen in a pocket. niri turns the screen on at any key press,
-            # this one too, before the bind runs, and doesn't say which state
-            # it is in, so a file remembers that this turned it off. Locked,
-            # the press is always the one that wakes it, as the screen may
-            # have gone off by being idle, which leaves no file: from the
-            # lock screen it goes dark again by itself, after that minute.
-            # It goes dark by the lock's wave to black, which takes most of a
-            # second, and is off before it locks, which niri does as well
-            # with the screen off, so that the lock screen is first seen when
-            # it comes back on.
-            (pkgs.writeShellScriptBin "screen-toggle" ''
-              off="$XDG_RUNTIME_DIR/screen-off"
-              for name in /sys/class/input/input*/name; do
-                if [[ "$(<"$name")" == "Goodix Berlin Capacitive TouchScreen" ]]; then
-                  touch="''${name%name}inhibited"
-                fi
-              done
-              if [[ -e "$off" ]] || systemctl --user --quiet is-active weinig-lock; then
-                rm -f "$off"
-                # Off first, also when it is on: after a sleep it has been
-                # seen to say it is on and report no touch, until this.
-                echo 1 > "$touch"
-                echo 0 > "$touch"
-                # The lock screen went dark with the screen, and comes back
-                # in its wave.
-                weinig lock-wake || true
-              else
-                : > "$off"
-                echo 1 > "$touch"
-                weinig lock-session --dark &
-                sleep 1
-                niri msg action power-off-monitors
-              fi
-            '')
-            pkgs.squeekboard
-          ];
-
           # The root is only there once the passphrase is in, so no limit of
           # its own on waiting for it, where systemd's is a minute and a
           # half. The prompt's five minutes (boot.initrd.luks, above) are
@@ -185,17 +125,10 @@
           hardware.fairphone5 = {
             enable = true;
 
-            # The reader in the power button, for GNOME's lock screen once a
-            # finger is enrolled (Settings, Users). Not for sudo.
+            # The reader in the power button: a finger enrolled in GNOME's
+            # Settings, under Users, unlocks GNOME's lock screen and Weinig's.
+            # Not for sudo.
             fingerprint.enable = true;
-          };
-
-          home-manager.users.${user} = {
-            home.stateVersion = "26.11";
-
-            # squeekboard has its style built in and reads no file of its own,
-            # but as a GTK 3 app it takes the user's CSS over it.
-            xdg.configFile."gtk-3.0/gtk.css".source = ./keyboard.css;
           };
 
           # A failed try is routine here, so only the last one is reported
@@ -283,21 +216,16 @@
             ])
           ];
 
-          # niri as a second session, GNOME staying the default, with Weinig as
-          # its shell in the form of a phone: a status bar, which the shade
+          # niri as a second session beside GNOME's, picked in GDM, which
+          # offers GNOME until niri was the one used last. Weinig is its
+          # shell in the form of a phone: a status bar, which the shade
           # with what is switched and the notifications comes down from, and
-          # the line along the bottom. Weinig's niri with it, for its gestures
-          # on that line: up is home, up and a pause the overview, along it
-          # the app next to this one.
+          # the line along the bottom. What makes that a phone's session is
+          # Weinig's module's: niri's config, the power button, the
+          # on-screen keyboard. Here is what this phone is.
           programs.weinig = {
             enable = true;
             form = "phone";
-            launcher.enable = false;
-            niri.enable = false;
-            system.appLaunch.enable = false;
-            system.keyring.enable = false;
-            system.terminal.enable = false;
-            wallpaper.interval = null;
 
             # A phone is put down sooner than a laptop is left: locked and
             # dark after a minute, asleep after five. The lock screen has the
@@ -306,22 +234,55 @@
               lockAfter = 60;
               screenOffAfter = 60;
               suspendAfter = 300;
+
+              # Asleep again half a minute after a wake nobody followed, as
+              # a modem, a timer or the network gives: being idle counts
+              # from the last touch, so nothing else would suspend it until
+              # the next one.
+              suspendAgainAfter = 30;
             };
 
-            # What a desktop has and this doesn't yet, or has from GNOME: the
-            # greeter and the keyring are GDM's, and niri's config is niri.kdl
-            # rather than Weinig's.
+            # The greeter is GDM's, for now: GNOME's session is still
+            # here beside this one.
             login.enable = false;
 
-            # Its patched niri, which has the gestures on the line: without
-            # this it is nixpkgs' own, and the line does nothing.
+            # Its patched niri, which has the gestures on the line: up is
+            # home, up and a pause the overview, along it the app next to
+            # this one. Without this it is nixpkgs' own, and the line does
+            # nothing.
             niri.patches = true;
 
-            # The camera's hole, which the status bar is as tall as.
-            phone.cutout = 44;
+            # The scale niri picks for this panel by itself, said here, as
+            # the width of the windows below is worked out from it.
+            niri.settings.output = [
+              {
+                inherit (config.programs.weinig.phone.screen) scale;
+                _args = [ "DSI-1" ];
+              }
+            ];
+
+            phone = {
+              # Off with the screen, or a touch in a pocket wakes it.
+              inherit touchscreen;
+
+              # The camera's hole, which the status bar is as tall as.
+              cutout = 44;
+
+              # The panel, held upright: every window is as wide, also
+              # one that asks for a width of its own.
+              screen = {
+                scale = 2.75;
+                width = 1224;
+              };
+            };
+
+            # GNOME's keyring, which GDM unlocks, rather than Weinig's oo7,
+            # which its own greeter would.
+            system.keyring.enable = false;
 
             # The folder itself, as on the desktops: what is in it is home's
-            # wallpaper, as a dot matrix. Only by hand does it change.
+            # wallpaper, as a dot matrix. Only by hand does it change, as on
+            # any phone of Weinig's.
             wallpaper.directory = "${config.users.users.${user}.home}/Pictures/Wallpapers";
 
             # Larger than a desk's 9, in the screen's own pixels: at a phone's
@@ -347,13 +308,6 @@
             enable = true;
             openFirewall = true;
           };
-
-          # The touchscreen's switch (inhibited: no events, powered down)
-          # for the people at the phone, the video group, where the kernel
-          # gives it to root alone. For screen-toggle.
-          services.udev.extraRules = ''
-            ACTION=="add", SUBSYSTEM=="input", KERNEL=="input*", ATTR{name}=="Goodix Berlin Capacitive TouchScreen", RUN+="${lib.getExe' pkgs.coreutils "chgrp"} video /sys%p/inhibited", RUN+="${lib.getExe' pkgs.coreutils "chmod"} g+w /sys%p/inhibited"
-          '';
 
           # The phone's own age key, made on it (README, "The phone"). On
           # the root, so as safe as its passphrase.
@@ -397,14 +351,6 @@
               done
               exit 1
             '';
-          };
-
-          # What turns those gestures on: the edge's height, in logical
-          # pixels, and the layer of the on-screen keyboard, squeekboard's,
-          # which a swipe down on hides (niri.kdl).
-          systemd.user.services.niri.environment = {
-            WEINIG_TOUCH_EDGE = "16";
-            WEINIG_TOUCH_KEYBOARD = "osk";
           };
 
           users.users.${user} = {
