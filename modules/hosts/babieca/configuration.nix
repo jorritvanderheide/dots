@@ -116,6 +116,13 @@
             };
           };
 
+          # For the session that was running when the power button became
+          # Weinig's: its niri still calls the script this host had, by this
+          # name. To go after the phone has rebooted once.
+          environment.systemPackages = [
+            (pkgs.writeShellScriptBin "screen-toggle" "exec weinig screen-toggle")
+          ];
+
           # The root is only there once the passphrase is in, so no limit of
           # its own on waiting for it, where systemd's is a minute and a
           # half. The prompt's five minutes (boot.initrd.luks, above) are
