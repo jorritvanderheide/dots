@@ -230,18 +230,16 @@
             form = "phone";
 
             # A phone is put down sooner than a laptop is left: locked and
-            # dark after a minute, asleep after five. The lock screen has the
-            # keys for a PIN, and takes a finger on the reader as well.
+            # dark after a minute. The lock screen has the keys for a PIN, and
+            # takes a finger on the reader as well.
             idle = {
               lockAfter = 60;
               screenOffAfter = 60;
-              suspendAfter = 300;
 
-              # Asleep again half a minute after a wake nobody followed, as
-              # a modem, a timer or the network gives: being idle counts
-              # from the last touch, so nothing else would suspend it until
-              # the next one.
-              suspendAgainAfter = 30;
+              # Never asleep by itself: its sleep is a deep one, with Wi-Fi
+              # down, so a message would wait for the next touch. What that
+              # costs the battery is still to be measured.
+              suspendAfter = null;
             };
 
             # The greeter is GDM's, for now: GNOME's session is still

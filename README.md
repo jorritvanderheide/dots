@@ -229,8 +229,8 @@ shell, and after that the one used last. In the niri session:
   the touchscreen off, and on again. On the lit lock screen it turns the
   screen off.
 - **Left alone,** the phone locks and turns its screen off after a
-  minute and suspends after five. Woken by something else, such as the
-  network, it suspends again after half a minute without a touch.
+  minute. It does not suspend by itself: asleep its Wi-Fi is down, and
+  nothing sent to it arrives.
 - **niri's config** is Weinig's, `/etc/weinig/niri.kdl`, made from
   `programs.weinig` in the host's file and checked by `niri validate` as
   it is built. niri reads no file in `~/.config/niri` there.
