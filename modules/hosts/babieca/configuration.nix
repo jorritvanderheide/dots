@@ -157,7 +157,8 @@
             always-allow-substitutes = true;
 
             # dapple's cache (nix-cache.nix), which builds this system from
-            # main every hour: the kernel and GNOME Mobile are on no other.
+            # main, and from testing-babieca for a trial: the kernel, GNOME
+            # Mobile and Weinig's niri are on no other.
             # Only on the tailnet, so elsewhere Nix gives up on it after a
             # few seconds.
             connect-timeout = 5;
@@ -174,16 +175,10 @@
             # here, so each try asks.
             narinfo-cache-negative-ttl = 0;
 
-            # The cache's key, and the one nixbuild.net signs this account's
-            # builds with. With the second a system built through that
-            # builder on rocinante can be copied here over SSH (README,
-            # "The phone"), to try what isn't pushed. A trusted key may
-            # sign any path, so this trusts both as much as
-            # cache.nixos.org.
-            trusted-public-keys = [
-              "cache.bw20.nl-1:kiW0e/GZf1s0tm3UaPIIcQjrLHU2tDWaVmnPCykTp9U="
-              "nixbuild.net/TWTWBN-1:HwKxW0Mo4/xbEvEA/eFlLTEOHsPVYoFJQCLV4vCPe4s="
-            ];
+            # The cache's key, which Harmonia signs what it serves with, also
+            # what the aarch64 builder built for it. A trusted key may sign
+            # any path, so this trusts dapple as much as cache.nixos.org.
+            trusted-public-keys = [ "cache.bw20.nl-1:kiW0e/GZf1s0tm3UaPIIcQjrLHU2tDWaVmnPCykTp9U=" ];
           };
 
           nixpkgs.config = {
@@ -291,9 +286,9 @@
           };
 
           # Four hours of tries, where the other hosts get half an hour
-          # (comin.nix): a try fails until dapple has built the commit, up
-          # to an hour after the push, and longer when a pin moved, and
-          # right after the phone wakes, before it reaches the cache.
+          # (comin.nix): a try fails until dapple has built the commit,
+          # which takes hours when a pin moved, and right after the phone
+          # wakes, before it reaches the cache.
           services.comin.buildAttemptsLimit = 24;
 
           # WirePlumber too: it finds the cameras, through the libcamera

@@ -248,20 +248,25 @@ On a metered connection (mobile data, or a network marked so in the
 settings) comin is suspended and deploys nothing until the phone is
 back on one that isn't.
 
-To try what isn't pushed, build it on rocinante and copy it over, which
-the phone accepts as it trusts the builder's signature:
+To try a change on the phone alone, push it as `testing-babieca`, a
+branch on top of `main`:
 
 ```sh
-nix build .#nixosConfigurations.babieca.config.system.build.toplevel --out-link result-system
-nix copy --to ssh://jorrit@babieca ./result-system
+jj git push --named testing-babieca=@-
 ```
 
-Then on the phone, with the store path the link points to (comin goes
-back to `main` at the next commit there):
+dapple builds and caches that branch as it does `main`, and the phone's
+comin switches to it with `test`, which a reboot undoes. The other hosts
+leave it alone. Deleting the branch ends the trial, and comin goes back
+to `main`:
 
 ```sh
-sudo /nix/store/<path>/bin/switch-to-configuration test
+jj bookmark delete testing-babieca
+jj git push --deleted
 ```
+
+A system built elsewhere can't be copied to the phone: it takes only what
+one of its caches signed, and builds nothing itself.
 
 ### Restoring data
 
