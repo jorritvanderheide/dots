@@ -116,13 +116,6 @@
             };
           };
 
-          # For the session that was running when the power button became
-          # Weinig's: its niri still calls the script this host had, by this
-          # name. To go after the phone has rebooted once.
-          environment.systemPackages = [
-            (pkgs.writeShellScriptBin "screen-toggle" "exec weinig screen-toggle")
-          ];
-
           # The root is only there once the passphrase is in, so no limit of
           # its own on waiting for it, where systemd's is a minute and a
           # half. The prompt's five minutes (boot.initrd.luks, above) are
@@ -132,9 +125,9 @@
           hardware.fairphone5 = {
             enable = true;
 
-            # The reader in the power button: a finger enrolled in GNOME's
-            # Settings, under Users, unlocks GNOME's lock screen and Weinig's.
-            # Not for sudo.
+            # The reader in the power button: a finger enrolled with
+            # `fprintd-enroll` unlocks Weinig's lock screen. Not for sudo, and
+            # not for logging in, which takes the PIN.
             fingerprint.enable = true;
           };
 
@@ -265,8 +258,8 @@
               };
             };
 
-            # GNOME's keyring, which GDM unlocks, rather than Weinig's oo7,
-            # which its own greeter would.
+            # GNOME's keyring, which GNOME Mobile's module brings and logging
+            # in unlocks with the PIN, rather than Weinig's oo7 beside it.
             system.keyring.enable = false;
 
             # The folder itself, as on the desktops: what is in it is home's
@@ -366,9 +359,10 @@
 
             # Only until the first login, where `passwd` replaces it: users
             # are mutable here, so a rebuild leaves the new one alone, and
-            # the PIN is set on the phone. Not a hash from sops like the
-            # other hosts' users.
-            initialPassword = "babieca";
+            # the PIN is set on the phone. Digits, as the greeter has keys
+            # for nothing else. Not a hash from sops like the other hosts'
+            # users.
+            initialPassword = "000000";
           };
         }
       )

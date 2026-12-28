@@ -211,17 +211,24 @@ fastboot reboot
 ```
 
 The screen shows artifacts and goes black for a moment while it boots.
-Each boot asks for the passphrase on an on-screen keyboard, and GDM, the
-greeter after it, for `jorrit`'s password or a finger. The root fills
-the disk from the second boot on: the first one grows its partition.
-The password, for the greeter, the lock screens and sudo, is `babieca`:
-change it with `passwd`, to digits for a PIN, and
-join the tailnet ([A new host](#a-new-host)). The fingerprint reader in
-the power button is on; enrol a finger in GNOME's Settings, under Users.
+Each boot asks for the passphrase on an on-screen keyboard, and the
+greeter after it for `jorrit`'s PIN. The root fills the disk from the
+second boot on: the first one grows its partition. The PIN, for the
+greeter, the lock screen and sudo, is `000000`: change it with `passwd`,
+to other digits, as the greeter and the lock screen have keys for
+nothing else, and join the tailnet ([A new host](#a-new-host)). The
+fingerprint reader in the power button is on; enrol a finger with
+`sudo fprintd-enroll jorrit`, with the phone unlocked.
 
-GDM offers two sessions: GNOME Mobile, which it starts with, and niri
-with [Weinig](https://codeberg.org/BW20/weinig-shell) as a phone's
-shell, and after that the one used last. In the niri session:
+The greeter is [Weinig](https://codeberg.org/BW20/weinig-shell)'s, and
+starts the one session: niri, with Weinig as a phone's shell. GNOME
+Mobile's apps are installed; its own session is not reachable.
+
+- **The greeter** has keys for the PIN, and Restart and Shut down under
+  them, which are held. It takes no finger. A greeter that fails three
+  times in two minutes leaves a console login, which a phone can't type
+  on: hold the power button to turn it off, and it tries again at the
+  next boot.
 
 - **The lock screen** is Weinig's, with keys for the PIN, and a finger
   on the reader unlocks it as well.
@@ -329,7 +336,7 @@ logs that device out.
 | **rocinante** | Framework 13 (13th gen Intel) laptop | Niri with the Weinig shell |
 | **dapple** | Geekom A5 home server | Headscale and the services in [section 5](#5-services-on-dapple), backed up to Storj |
 | **clavileno** | Small form factor PC with an RTX 3080, on the home Wi-Fi | Steam's Big Picture in gamescope, logged in at boot, with no desktop |
-| **babieca** | Fairphone 5 ([The phone](#the-phone)) | GNOME Mobile, and beside it a niri session with Weinig in its phone form |
+| **babieca** | Fairphone 5 ([The phone](#the-phone)) | niri with Weinig in its phone form, and GNOME Mobile's apps |
 
 Every host but babieca gets the same core: ZFS on LUKS, secure boot, a root
 that rolls back on boot and sops secrets, with home-manager and fish on
