@@ -218,13 +218,6 @@
             ])
           ];
 
-          # niri as a second session beside GNOME's, picked in GDM, which
-          # offers GNOME until niri was the one used last. Weinig is its
-          # shell in the form of a phone: a status bar, which the shade
-          # with what is switched and the notifications comes down from, and
-          # the line along the bottom. What makes that a phone's session is
-          # Weinig's module's: niri's config, the power button, the
-          # on-screen keyboard. Here is what this phone is.
           programs.weinig = {
             enable = true;
             form = "phone";
@@ -241,10 +234,6 @@
               # costs the battery is still to be measured.
               suspendAfter = null;
             };
-
-            # The greeter is GDM's, for now: GNOME's session is still
-            # here beside this one.
-            login.enable = false;
 
             # Its patched niri, which has the gestures on the line: up is
             # home, up and a pause the overview, along it the app next to
@@ -295,6 +284,17 @@
           # which takes hours when a pin moved, and right after the phone
           # wakes, before it reaches the cache.
           services.comin.buildAttemptsLimit = 24;
+
+          # niri is the session, which Weinig's greeter starts once the PIN
+          # is in. Weinig is its shell in the form of a phone: a status bar,
+          # which the shade with what is switched and the notifications
+          # comes down from, and the line along the bottom. What makes that
+          # a phone's session is Weinig's module's: niri's config, the power
+          # button, the on-screen keyboard. Here is what this phone is.
+          # GNOME Mobile's module brings GDM, which would fight Weinig's
+          # greeter over the screen. Its session is still installed, with
+          # nothing left that starts it.
+          services.displayManager.gdm.enable = lib.mkForce false;
 
           # WirePlumber too: it finds the cameras, through the libcamera
           # plugin of the PipeWire it is built with.
