@@ -187,9 +187,10 @@ nix build .#nixosConfigurations.babieca.config.system.build.image --out-link res
 
 These build on `aarch64-linux` only. rocinante sends them to nixbuild.net
 (`aarch64-builder.nix`), which bills by the CPU hour, so `nix build` there
-is enough. Its kernel, U-Boot, PipeWire and GNOME Mobile's own
-packages (its shell, mutter, settings and what builds on them) are on no
-cache; the rest is downloaded.
+is enough. Its kernel, U-Boot, PipeWire, Weinig's niri and GNOME Mobile's
+own packages (its shell, mutter, settings and what builds on them) are on
+no public cache: they are built, unless dapple's cache has them from an
+earlier build. The rest is downloaded.
 
 The disk image's root isn't encrypted yet: its key would be in the Nix
 store and on the builder. `babieca-encrypt` makes the image to flash from
@@ -210,13 +211,29 @@ fastboot reboot
 ```
 
 The screen shows artifacts and goes black for a moment while it boots.
-Each boot asks for the passphrase on an on-screen keyboard, and the
-greeter after it for `jorrit`'s password or a finger. The root fills
+Each boot asks for the passphrase on an on-screen keyboard, and GDM, the
+greeter after it, for `jorrit`'s password or a finger. The root fills
 the disk from the second boot on: the first one grows its partition.
-The password, for the greeter, the lock screen and sudo, is `babieca`:
+The password, for the greeter, the lock screens and sudo, is `babieca`:
 change it with `passwd`, to digits for a PIN, and
 join the tailnet ([A new host](#a-new-host)). The fingerprint reader in
-the power button is on; enrol a finger in Settings under Users.
+the power button is on; enrol a finger in GNOME's Settings, under Users.
+
+GDM offers two sessions: GNOME Mobile, which it starts with, and niri
+with [Weinig](https://codeberg.org/BW20/weinig-shell) as a phone's
+shell, and after that the one used last. In the niri session:
+
+- **The lock screen** is Weinig's, with keys for the PIN, and a finger
+  on the reader unlocks it as well.
+- **The power button** turns the screen off, with the session locked and
+  the touchscreen off, and on again. On the lit lock screen it turns the
+  screen off.
+- **Left alone,** the phone locks and turns its screen off after a
+  minute and suspends after five. Woken by something else, such as the
+  network, it suspends again after half a minute without a touch.
+- **niri's config** is Weinig's, `/etc/weinig/niri.kdl`, made from
+  `programs.weinig` in the host's file and checked by `niri validate` as
+  it is built. niri reads no file in `~/.config/niri` there.
 
 Its secrets (`secrets/babieca.yaml`: the SSH host key and its token for
 the status page) open with an
@@ -238,15 +255,23 @@ Fairphone signed, so not this one.
 
 After that comin deploys what is pushed, as on the other hosts, but the
 phone builds nothing itself (`max-jobs = 0`): dapple builds its system
-from `main` every hour, through nixbuild.net, and the phone fetches it
-from dapple's cache (`nix-cache.nix`). A commit dapple hasn't built yet
-fails there and is tried again every ten minutes, for four hours, and
-only the last failure goes to the status page. The phone looks for
-commits only while it is awake and on the tailnet: a push reaches an
-awake phone within the hour or so, a sleeping one after it is woken.
-On a metered connection (mobile data, or a network marked so in the
-settings) comin is suspended and deploys nothing until the phone is
-back on one that isn't.
+from `main`, starting within five minutes of a push and every hour
+besides, through nixbuild.net, and the phone fetches it from dapple's
+cache (`nix-cache.nix`). A commit dapple hasn't built yet fails there
+and is tried again every ten minutes, for four hours, and only the last
+failure goes to the status page. So a push reaches an awake phone once
+dapple has built it: minutes for a small change, hours when a pin moved.
+After those four hours comin leaves the commit alone until the next
+push, or until `sudo systemctl restart comin` on the phone.
+
+The phone looks for commits only while it is awake and on the tailnet,
+so a sleeping one follows after it is woken. On a metered connection
+(mobile data, or a network marked so in the settings) comin is suspended
+and deploys nothing until the phone is back on one that isn't. Nothing
+reports a phone that is only behind: asleep, off the tailnet or on a
+metered connection, its last deploy still shows as fine on the status
+page.
+`sudo comin status` on the phone shows the commit it is at.
 
 To try a change on the phone alone, push it as `testing-babieca`, a
 branch on top of `main`:
