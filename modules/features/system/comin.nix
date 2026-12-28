@@ -39,15 +39,18 @@
 
       # Where a failed build is routine (my.comin.reportRetries), only the
       # last try's failure is told. comin doesn't say which try it is, so
-      # this counts them, per commit, next to comin's own state.
+      # this counts them, next to comin's own state. Per generation, as
+      # comin does, not per commit: a restart makes a new generation of
+      # the same commit and comin starts at its first try again, where a
+      # count per commit went on and told every try past the limit.
       quiet = lib.optionalString (!cfg.reportRetries) ''
         if [[ "$COMIN_PHASE" == build && ( -n "$COMIN_ERROR_MSG" || "$COMIN_STATUS" == failed ) ]]; then
           tries=0
-          if read -r sha count < /var/lib/comin/report-tries && [[ "$sha" == "$COMIN_GIT_SHA" ]]; then
+          if read -r generation count < /var/lib/comin/report-tries && [[ "$generation" == "$COMIN_GENERATION" ]]; then
             tries="$count"
           fi 2>/dev/null
           tries=$((tries + 1))
-          echo "$COMIN_GIT_SHA $tries" > /var/lib/comin/report-tries
+          echo "$COMIN_GENERATION $tries" > /var/lib/comin/report-tries
           if ((tries < ${toString config.services.comin.buildAttemptsLimit})); then
             exit 0
           fi
