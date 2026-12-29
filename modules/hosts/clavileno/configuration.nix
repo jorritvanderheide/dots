@@ -43,6 +43,12 @@
             # takes CPU from a running game. Idle only gets the cores the
             # game leaves free.
             nix.daemonCPUSchedPolicy = lib.mkForce "idle";
+
+            # No snapshots: /persist is the Steam library, which fills most
+            # of the disk and rewrites large files with every update, so
+            # snapshots of it filled the pool within a month, and a full
+            # pool boots into emergency mode. Games download again.
+            services.sanoid.enable = lib.mkForce false;
           }
         )
       ];
