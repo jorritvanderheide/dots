@@ -431,10 +431,9 @@ all of them.
 | --- | --- | --- |
 | Headscale | `vpn` | The tailnet's control server, with an embedded DERP relay |
 | Immich | `photos` | Photos |
-| Jellyfin | `media` | Films, series and music |
-| Sonarr, Radarr, Lidarr | `series`, `movies`, `music` | Fetching media for Jellyfin |
+| Jellyfin | `media` | Films and series |
+| Sonarr, Radarr | `series`, `movies` | Fetching media for Jellyfin |
 | Prowlarr, Bazarr, qBittorrent | `prowlarr`, `bazarr`, `torrents` | Indexers, subtitles, downloads |
-| slskd | `soulseek` | Soulseek downloads, which Soularr hands to Lidarr |
 | Vaultwarden | `passwords` | Passwords |
 | Calibre-Web | `books` | E-books, synced to a Kobo |
 | Radicale | `contacts` | Contacts and calendars |
@@ -532,11 +531,11 @@ through the router's hairpin NAT, the blogs' polling of Codeberg and their
 receivers' pushes to it. The Forgejo runner polls Codeberg for
 jobs, which fetch what they build from the internet (and nothing on the
 LAN or the tailnet). Besides those, the apps fetch what they're for, from
-the home address: qBittorrent's torrents and slskd's Soulseek downloads (no
-VPN), Prowlarr's indexers (through FlareSolverr where Cloudflare guards
-one), metadata and subtitles for the *arr apps, Bazarr and Jellyfin,
-Recyclarr's quality profiles from GitHub, Vaultwarden's site icons, and
-Immich's machine-learning models on first use.
+the home address: qBittorrent's torrents (no VPN), Prowlarr's indexers
+(through FlareSolverr where Cloudflare guards one), metadata and
+subtitles for the *arr apps, Bazarr and Jellyfin, Recyclarr's quality
+profiles from GitHub, Vaultwarden's site icons, and Immich's
+machine-learning models on first use.
 
 <br/>
 

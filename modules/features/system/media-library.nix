@@ -139,8 +139,6 @@
           "d ${mediaDir}/library 2775 root media -"
           "d ${mediaDir}/library/movies 2775 root media -"
           "d ${mediaDir}/library/series 2775 root media -"
-          # Lidarr's import target; Jellyfin's Music library reads it.
-          "d ${mediaDir}/library/music 2775 root media -"
           # Audiobooks aren't managed by any *arr; files are dropped here
           # manually and picked up by a Jellyfin library of type "Books",
           # the only type that tracks listening position.

@@ -4,8 +4,8 @@
   ...
 }:
 {
-  # The *arr apps: Sonarr, Radarr and Lidarr fetch series, films and music
-  # into the media library, with Prowlarr's indexers. qBittorrent, Bazarr
+  # The *arr apps: Sonarr and Radarr fetch series and films into the media
+  # library, with Prowlarr's indexers. qBittorrent, Bazarr
   # and Recyclarr have a file each in this folder.
   flake.nixosModules.servarr =
     {
@@ -21,8 +21,8 @@
         required = "Enabled";
       };
 
-      # For the apps whose modules come without a sandbox: Lidarr and
-      # Prowlarr (Bazarr has its own). The syscalls as nixpkgs sets them for
+      # For the app whose module comes without a sandbox: Prowlarr (Bazarr
+      # has its own). The syscalls as nixpkgs sets them for
       # Sonarr and Radarr: chown back in, for the files they fetch. Not
       # their UMask: each app keeps its own.
       sandbox =
@@ -41,7 +41,6 @@
       # Each app's subdomain. Their ports are nixpkgs' defaults, read back
       # from their settings.
       apps = {
-        lidarr = "music";
         prowlarr = "prowlarr";
         radarr = "movies";
         sonarr = "series";
@@ -50,7 +49,7 @@
     {
       options.my.servarr.webuiUser = lib.mkOption {
         type = lib.types.str;
-        description = "Username for the qBittorrent, Bazarr and slskd web logins.";
+        description = "Username for the qBittorrent and Bazarr web logins.";
       };
 
       config = {
@@ -88,7 +87,6 @@
               [
                 "sonarr"
                 "radarr"
-                "lidarr"
               ]
             ++ [
               "/var/lib/private/prowlarr/logs"
@@ -97,14 +95,12 @@
           paths = [
             "/var/lib/sonarr"
             "/var/lib/radarr"
-            "/var/lib/lidarr"
             "/var/lib/private/prowlarr"
           ];
 
           units = [
             "sonarr.service"
             "radarr.service"
-            "lidarr.service"
             "prowlarr.service"
           ];
         };
@@ -121,12 +117,6 @@
             group = "radarr";
             mode = "0700";
             user = "radarr";
-          }
-          {
-            directory = "/var/lib/lidarr";
-            group = "lidarr";
-            mode = "0700";
-            user = "lidarr";
           }
           # Prowlarr is DynamicUser, so its state lives under /var/lib/private,
           # owned by a UID allocated fresh each boot, so there's no fixed
@@ -148,12 +138,6 @@
           enable = true;
         };
 
-        services.lidarr = {
-          enable = true;
-          settings.auth = forcedLogin;
-          settings.server.bindaddress = "127.0.0.1";
-        };
-
         services.prowlarr = {
           enable = true;
           settings.auth = forcedLogin;
@@ -173,19 +157,16 @@
         };
 
         systemd.services = {
-          lidarr.serviceConfig = sandbox;
           prowlarr.serviceConfig = sandbox;
-          radarr.unitConfig.RequiresMountsFor = [ config.my.media-library.dir ];
           sonarr.unitConfig.RequiresMountsFor = [ config.my.media-library.dir ];
-
-          # Only with the media library mounted, radarr and sonarr the same:
-          # its mount is nofail, and without it, files would land in the
-          # root, which a reboot wipes.
-          lidarr.unitConfig.RequiresMountsFor = [ config.my.media-library.dir ];
 
           radarr.serviceConfig = inputs.self.lib.restartAlways // {
             UMask = lib.mkForce "0002";
           };
+
+          # Only with the media library mounted: its mount is nofail, and
+          # without it, files would land in the root, which a reboot wipes.
+          radarr.unitConfig.RequiresMountsFor = [ config.my.media-library.dir ];
 
           # Upstream's 0022 makes the series/season folders they create
           # unwritable for the media group, so Bazarr can't drop .srt
@@ -199,7 +180,6 @@
         # Prowlarr is DynamicUser and only talks to the others over HTTP,
         # so it doesn't need filesystem access to the library.
         users.users = {
-          lidarr.extraGroups = [ "media" ];
           radarr.extraGroups = [ "media" ];
           sonarr.extraGroups = [ "media" ];
         };

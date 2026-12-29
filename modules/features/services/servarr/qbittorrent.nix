@@ -115,7 +115,6 @@
           "d ${torrentsDir} 2775 root media -"
           "d ${torrentsDir}/movies 2775 root media -"
           "d ${torrentsDir}/series 2775 root media -"
-          "d ${torrentsDir}/music 2775 root media -"
           # Landing dir for the `audiobooks` qBittorrent category;
           # grabs come from Prowlarr's search UI and are moved into
           # the library's audiobooks by hand.
