@@ -260,15 +260,21 @@
                 scale = 2.75;
                 width = 1224;
               };
+
+              # Where the middle of the volume keys is against the screen,
+              # from its top: the volume's level comes in beside them. By
+              # eye, not measured yet.
+              volumeKeys = 0.29;
             };
 
             # GNOME's keyring, which GNOME Mobile's module brings and logging
             # in unlocks with the PIN, rather than Weinig's oo7 beside it.
             system.keyring.enable = false;
 
-            # As round as the screen's own corners, which are 135 of its
-            # pixels: what has round corners, the windows in the overview too.
-            theme.sizes.radius = 49;
+            # How round the screen's own corners are, 135 of its pixels: an
+            # app ends in corners as round, and so does a window in the
+            # overview. Cards and tiles keep the shell's own radius.
+            theme.sizes.screenRadius = 49;
 
             # The folder itself, as on the desktops: what is in it is home's
             # wallpaper, as a dot matrix. Only by hand does it change, as on
