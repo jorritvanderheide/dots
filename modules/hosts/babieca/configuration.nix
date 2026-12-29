@@ -250,10 +250,6 @@
               # The camera's hole, which the status bar is as tall as.
               cutout = 44;
 
-              # The shell's own, to try, in place of squeekboard: it knows
-              # its own height and slides with the rest of the shell.
-              keyboard.kind = "shell";
-
               # The panel, held upright: every window is as wide, also
               # one that asks for a width of its own.
               screen = {
