@@ -266,6 +266,10 @@
             # in unlocks with the PIN, rather than Weinig's oo7 beside it.
             system.keyring.enable = false;
 
+            # As round as the screen's own corners, which are 135 of its
+            # pixels: what has round corners, the windows in the overview too.
+            theme.sizes.radius = 49;
+
             # The folder itself, as on the desktops: what is in it is home's
             # wallpaper, as a dot matrix. Only by hand does it change, as on
             # any phone of Weinig's.
