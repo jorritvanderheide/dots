@@ -94,12 +94,20 @@
               fi
             done
 
-            # A faulted pool has no capacity, only a dash.
-            while read -r pool capacity; do
-              if [[ "$capacity" == [0-9]* ]] && ((capacity >= 95)); then
-                problems+=("zpool $pool is $capacity% full")
+            # By what its datasets can still write, not by how much of it is
+            # allocated: the reserve (zfs.nix) is never allocated, so a pool
+            # has nothing left for them well before it is 95% allocated. A
+            # host whose root is on a full pool boots into emergency mode.
+            # A faulted pool has no size, only a dash.
+            while read -r pool size; do
+              [[ "$size" == [0-9]* ]] || continue
+              left="$(zfs list -Hp -o avail "$pool")"
+              if ((left == 0)); then
+                problems+=("zpool $pool is full: nothing can be written to it")
+              elif ((left * 10 < size)); then
+                problems+=("zpool $pool has $((left * 100 / size))% left")
               fi
-            done < <(zpool list -Hp -o name,capacity)
+            done < <(zpool list -Hp -o name,size)
 
             # A smartd that died would otherwise look like no warnings.
             if ! systemctl is-active --quiet smartd; then
