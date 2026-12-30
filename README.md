@@ -264,7 +264,8 @@ After that comin deploys what is pushed, as on the other hosts, but the
 phone builds nothing itself (`max-jobs = 0`): dapple builds its system
 from `main`, starting within five minutes of a push and every hour
 besides, through nixbuild.net, and the phone fetches it from dapple's
-cache (`nix-cache.nix`). A commit dapple hasn't built yet fails there
+cache (`nix-cache.nix`). Where Codeberg can't be asked, dapple builds
+from the mirror on GitHub. A commit dapple hasn't built yet fails there
 and is tried again every ten minutes, for four hours, and only the last
 failure goes to the status page. So a push reaches an awake phone once
 dapple has built it: minutes for a small change, hours when a pin moved.

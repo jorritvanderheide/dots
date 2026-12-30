@@ -7,7 +7,8 @@
   # to build and cache.nixos.org doesn't have: Weinig's patched niri, which
   # every machine would otherwise compile itself, the VM test's included,
   # and babieca's system, which the phone can't build.
-  # dapple builds both from Codeberg, minutes after a push there and every
+  # dapple builds both from Codeberg, or babieca's from the dots' mirror on
+  # GitHub where Codeberg can't be asked, minutes after a push there and every
   # hour besides, Weinig's niri with Weinig's own nixpkgs, as Weinig's CI
   # and VM test do, and keeps them from the garbage collector. Harmonia
   # serves the whole store, signed with a key in sops, so only the tailnet
@@ -28,13 +29,22 @@
       # fails would start again every few minutes.
       tried = "${roots}/.tried";
 
-      # The commit a branch is at, or nothing when the remote has no such
-      # branch. Fails when the remote can't be asked.
+      # The remote that answered and the commit a branch is at there, or
+      # no commit when it has no such branch: the first of the remotes
+      # given that can be asked, the build's own before its mirrors.
+      # Fails when none can.
       revision = ''
         revision() {
-          local out
-          out="$(timeout 60 git ls-remote "$1" "refs/heads/$2")" || return 1
-          echo "''${out%%[[:space:]]*}"
+          local branch="$1" url out
+          shift
+          for url in "$@"; do
+            if out="$(timeout 60 git ls-remote "$url" "refs/heads/$branch")"; then
+              echo "$url ''${out%%[[:space:]]*}"
+              return
+            fi
+            echo "nix-cache: couldn't ask $url for $branch" >&2
+          done
+          return 1
         }
       '';
     in
@@ -55,6 +65,12 @@
                   description = "The branch to build it from.";
                 };
 
+                mirrors = lib.mkOption {
+                  type = lib.types.listOf lib.types.str;
+                  default = [ ];
+                  description = "Copies of the repository, asked in turn and built from where `url` can't be asked. One that is behind builds an older commit, until `url` answers again.";
+                };
+
                 optional = lib.mkOption {
                   type = lib.types.bool;
                   default = false;
@@ -73,8 +89,12 @@
             # (aarch64-builder.nix), for the phone's comin to fetch: it
             # builds nothing itself. From main as it is, signed or not;
             # the phone checks the signature before it deploys.
+            # With the mirror on GitHub, which Codeberg pushes to, for
+            # when Codeberg can't be asked. Not for the trial below: a
+            # mirror that is behind would say its branch is gone.
             babieca = {
               attr = "nixosConfigurations.babieca.config.system.build.toplevel";
+              mirrors = [ "https://github.com/jorritvanderheide/dots" ];
               url = "https://codeberg.org/BW20/dots";
             };
 
@@ -166,14 +186,16 @@
 
             ${revision}
             build() {
-              local name="$1" url="$2" branch="$3" attr="$4" optional="$5" rev
+              local name="$1" branch="$2" attr="$3" optional="$4" asked url rev
+              shift 4
 
-              if ! rev="$(revision "$url" "$branch")"; then
-                echo "nix-cache: couldn't ask $url for $branch" >&2
+              if ! asked="$(revision "$branch" "$@")"; then
                 tried+="$name ?"$'\n'
                 failed+=("$name")
                 return
               fi
+              url="''${asked%% *}"
+              rev="''${asked#* }"
               tried+="$name $rev"$'\n'
 
               if [[ -z "$rev" ]]; then
@@ -197,13 +219,16 @@
             ${lib.concatStrings (
               lib.mapAttrsToList (name: build: ''
                 build ${
-                  lib.escapeShellArgs [
-                    name
-                    build.url
-                    build.branch
-                    build.attr
-                    (if build.optional then "1" else "0")
-                  ]
+                  lib.escapeShellArgs (
+                    [
+                      name
+                      build.branch
+                      build.attr
+                      (if build.optional then "1" else "0")
+                      build.url
+                    ]
+                    ++ build.mirrors
+                  )
                 }
               '') config.my.nix-cache.builds
             )}
@@ -223,8 +248,10 @@
         # branch, and run for neither a commit it can't evaluate nor one
         # that isn't signed. Starting a build that runs does nothing, and
         # a push during one is still another commit than the one tried
-        # when it ends. A remote that can't be asked is left to the hourly
-        # build to report.
+        # when it ends. A remote that can't be asked counts as the build
+        # has it, with a question mark, so that one being away neither
+        # starts a build every few minutes nor keeps the others from
+        # theirs, and is left to the hourly build to report.
         systemd.services.nix-cache-watch = {
           after = [ "network-online.target" ];
           description = "Start the Nix cache's build when a branch has moved";
@@ -238,13 +265,16 @@
             ${revision}
             ${lib.concatStrings (
               lib.mapAttrsToList (name: build: ''
-                rev="$(revision ${
-                  lib.escapeShellArgs [
-                    build.url
-                    build.branch
-                  ]
-                })" || exit 0
-                seen+=${lib.escapeShellArg name}" $rev"$'\n'
+                asked="$(revision ${
+                  lib.escapeShellArgs (
+                    [
+                      build.branch
+                      build.url
+                    ]
+                    ++ build.mirrors
+                  )
+                })" || asked="? ?"
+                seen+=${lib.escapeShellArg name}" ''${asked#* }"$'\n'
               '') config.my.nix-cache.builds
             )}
             if [[ "$seen" != "$(cat ${tried} 2>/dev/null)"$'\n' ]]; then

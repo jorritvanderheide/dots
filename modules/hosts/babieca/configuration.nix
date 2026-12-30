@@ -214,6 +214,7 @@
           programs.weinig = {
             enable = true;
             form = "phone";
+            wallpaper.plain = true;
 
             # A phone is put down sooner than a laptop is left: locked and
             # dark after a minute. The lock screen has the keys for a PIN, and
@@ -280,7 +281,6 @@
             # wallpaper, the picture as it is rather than as a dot matrix.
             # Only by hand does it change, as on any phone of Weinig's.
             wallpaper.directory = "${config.users.users.${user}.home}/Pictures/Wallpapers";
-            wallpaper.plain = true;
           };
 
           # Four hours of tries, where the other hosts get half an hour
