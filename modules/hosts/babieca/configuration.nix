@@ -261,10 +261,10 @@
                 width = 1224;
               };
 
-              # Where the middle of the volume keys is against the screen,
+              # Where the middle of the two volume keys is against the screen,
               # from its top: the volume's level comes in beside them. By
-              # eye, not measured yet.
-              volumeKeys = 0.29;
+              # eye, not measured yet: at 0.29 it was beside the lower key.
+              volumeKeys = 0.25;
             };
 
             # GNOME's keyring, which GNOME Mobile's module brings and logging
