@@ -18,6 +18,13 @@
     }:
     let
       cfg = config.my.comin;
+
+      # Whether this host has a token for Codeberg in its secrets, by the
+      # name alone, which a sops file has in the clear: the hosts get it
+      # one at a time.
+      hasToken = lib.hasInfix "\ncodeberg_token:" (
+        "\n" + builtins.readFile (inputs.self + "/secrets/${config.networking.hostName}.yaml")
+      );
       url = "${inputs.self.lib.site.statusPage}/api/v1/endpoints/deploys_${config.networking.hostName}/external";
 
       # On a desktop, also a notification in the person's session, through
@@ -118,6 +125,16 @@
     {
       imports = [ inputs.comin.nixosModules.comin ];
 
+      options.my.codeberg.gitEnvironment = lib.mkOption {
+        type = lib.types.attrsOf lib.types.str;
+        readOnly = true;
+        description = ''
+          What a unit's environment needs for its git, Nix's too, to log
+          in to Codeberg, which serves those who do from a backend that
+          answers: nothing on a host without the token.
+        '';
+      };
+
       options.my.comin.reportRetries = lib.mkOption {
         type = lib.types.bool;
         default = true;
@@ -130,11 +147,24 @@
       };
 
       config = {
+        sops.secrets.codeberg_token = lib.mkIf hasToken { };
         sops.secrets.gatus_push_token = { };
 
         # For the deploy by hand in the README, when comin can't: Nix runs
         # git to fetch a git+https flake, and comin's is on its own PATH alone.
         environment.systemPackages = [ pkgs.git ];
+
+        # Git only logs in where it is asked to, which a public repository
+        # never does, so it is told to send the token with the first
+        # request (proactiveAuth), from a file that only root reads. To
+        # Codeberg alone, and only in the units that have this.
+        my.codeberg.gitEnvironment = lib.optionalAttrs hasToken {
+          GIT_CONFIG_COUNT = "2";
+          GIT_CONFIG_KEY_0 = "credential.https://codeberg.org.helper";
+          GIT_CONFIG_KEY_1 = "http.https://codeberg.org/.proactiveAuth";
+          GIT_CONFIG_VALUE_0 = "store --file=${config.sops.templates.codeberg-git-credentials.path}";
+          GIT_CONFIG_VALUE_1 = "basic";
+        };
 
         # Its clone, and the main it saw last, which a newer main has to be
         # on top of. After a force push to main it deploys nothing until
@@ -182,12 +212,27 @@
           );
 
           remotes = [
-            {
-              name = "codeberg";
-              url = "https://codeberg.org/BW20/dots.git";
-            }
+            (
+              {
+                name = "codeberg";
+                url = "https://codeberg.org/BW20/dots.git";
+              }
+              // lib.optionalAttrs hasToken {
+                auth.access_token_path = config.sops.secrets.codeberg_token.path;
+              }
+            )
           ];
         };
+
+        # As git's credential store has them. Any name goes with a token.
+        sops.templates.codeberg-git-credentials = lib.mkIf hasToken {
+          content = ''
+            https://git:${config.sops.placeholder.codeberg_token}@codeberg.org
+          '';
+        };
+
+        # For the inputs its evaluation fetches, which is Nix's git.
+        systemd.services.comin.environment = config.my.codeberg.gitEnvironment;
       };
     };
 }

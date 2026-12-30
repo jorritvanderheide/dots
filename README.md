@@ -265,7 +265,9 @@ phone builds nothing itself (`max-jobs = 0`): dapple builds its system
 from `main`, starting within five minutes of a push and every hour
 besides, through nixbuild.net, and the phone fetches it from dapple's
 cache (`nix-cache.nix`). Where Codeberg can't be asked, dapple builds
-from the mirror on GitHub. A commit dapple hasn't built yet fails there
+from the mirror on GitHub. Both fetch from Codeberg logged in, with a
+token, as it serves those who aren't from a backend that often doesn't
+answer (`comin.nix`). A commit dapple hasn't built yet fails there
 and is tried again every ten minutes, for four hours, and only the last
 failure goes to the status page. So a push reaches an awake phone once
 dapple has built it: minutes for a small change, hours when a pin moved.
@@ -593,6 +595,8 @@ router, the DNS or an app's own settings:
   token can.
 - Jellyfin's Known Proxies has 127.0.0.1, so it sees the real client
   address.
+- The Codeberg token the hosts fetch with (`codeberg_token`) can only read
+  repositories.
 - Neither YubiKey's PUK is the factory default, or anyone holding it could
   set a new PIN.
 

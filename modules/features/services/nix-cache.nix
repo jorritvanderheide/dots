@@ -159,6 +159,10 @@
           serviceConfig.Type = "oneshot";
           wants = [ "network-online.target" ];
 
+          # Logged in to Codeberg, for asking it and for what Nix fetches
+          # from it (comin.nix).
+          environment = config.my.codeberg.gitEnvironment;
+
           # ssh for babieca's build: as root Nix doesn't go through its
           # daemon, so it connects to the builder from here.
           path = [
@@ -255,6 +259,7 @@
         systemd.services.nix-cache-watch = {
           after = [ "network-online.target" ];
           description = "Start the Nix cache's build when a branch has moved";
+          environment = config.my.codeberg.gitEnvironment;
           path = [ pkgs.git ];
           serviceConfig.Type = "oneshot";
           wants = [ "network-online.target" ];
