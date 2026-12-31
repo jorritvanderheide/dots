@@ -272,6 +272,13 @@
             # in unlocks with the PIN, rather than Weinig's oo7 beside it.
             system.keyring.enable = false;
 
+            # Round icons, for apps and for the shell's own icons of them,
+            # in the launcher and on home.
+            theme.apps.icons = {
+              name = "Tela-circle";
+              package = pkgs.tela-circle-icon-theme;
+            };
+
             # How round the screen's own corners are, 135 of its pixels: an
             # app ends in corners as round, and so does a window in the
             # overview. Cards and tiles keep the shell's own radius.
