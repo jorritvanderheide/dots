@@ -255,6 +255,10 @@
               # height and slides with the rest of the shell.
               keyboard.kind = "shell";
 
+              # And the middle of the power key, under them: the power menu
+              # comes in beside it. Measured as the volume keys below are.
+              powerKey = 0.46;
+
               # The panel, held upright: every window is as wide, also
               # one that asks for a width of its own.
               screen = {
@@ -263,9 +267,12 @@
               };
 
               # Where the middle of the two volume keys is against the screen,
-              # from its top: the volume's level comes in beside them. By
-              # eye, not measured yet: at 0.29 it was beside the lower key.
-              volumeKeys = 0.25;
+              # from its top: the volume's level comes in beside them.
+              # Measured on Fairphone's picture of the phone from the front,
+              # where the keys stick out of its side: the two volume keys
+              # from 0.14 to 0.31 of the screen's height, the power key
+              # from 0.41 to 0.51.
+              volumeKeys = 0.23;
             };
 
             # GNOME's keyring, which GNOME Mobile's module brings and logging
