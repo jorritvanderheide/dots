@@ -40,7 +40,7 @@
         fi
         if [[ -v title ]]; then
           systemd-run --machine=${inputs.self.lib.site.user}@.host --user --quiet --collect \
-            ${lib.getExe' pkgs.libnotify "notify-send"} --app-name=comin --urgency="$urgency" "$title" "$body" || true
+            ${lib.getExe' pkgs.libnotify "notify-send"} --app-name=comin --icon=system-software-update --urgency="$urgency" "$title" "$body" || true
         fi
       '';
 
