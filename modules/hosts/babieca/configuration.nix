@@ -248,6 +248,10 @@
               # Off with the screen, or a touch in a pocket wakes it.
               inherit touchscreen;
 
+              # A lit tile, a switch and the filled part of a level take one
+              # colour from the wallpaper. Everything else stays grey.
+              accent = "wallpaper";
+
               # The camera's hole, which the status bar is as tall as.
               cutout = 44;
 
