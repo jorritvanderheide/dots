@@ -255,6 +255,10 @@
               # height and slides with the rest of the shell.
               keyboard.kind = "shell";
 
+              # Held for half a second, the power key brings that menu, and a
+              # press of it turns the screen off and on as it is let go.
+              powerHold = true;
+
               # And the middle of the power key, under them: the power menu
               # comes in beside it. Measured as the volume keys below are.
               powerKey = 0.46;
