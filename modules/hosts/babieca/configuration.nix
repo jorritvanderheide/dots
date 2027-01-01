@@ -276,6 +276,26 @@
               volumeKeys = 0.22;
             };
 
+            # What the shade switches: Weinig's four, and one for the next
+            # wallpaper, which shares a wide tile's place with dark mode so
+            # that they stay two rows.
+            phone.shade.tiles = [
+              {
+                what = "wifi";
+                wide = true;
+              }
+              {
+                what = "bluetooth";
+                wide = true;
+              }
+              {
+                what = "keepAwake";
+                wide = true;
+              }
+              { what = "darkMode"; }
+              { what = "wallpaper"; }
+            ];
+
             # GNOME's keyring, which GNOME Mobile's module brings and logging
             # in unlocks with the PIN, rather than Weinig's oo7 beside it.
             system.keyring.enable = false;
