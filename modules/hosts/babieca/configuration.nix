@@ -271,9 +271,9 @@
               # Measured on Fairphone's picture of the phone from the front,
               # where the keys stick out of its side: the two volume keys
               # from 0.14 to 0.31 of the screen's height, the power key
-              # from 0.41 to 0.51. The level sits a tenth of its length over
-              # the middle of the volume keys, where it looks level with them.
-              volumeKeys = 0.21;
+              # from 0.41 to 0.51. The level sits a little over the middle of
+              # the volume keys, where it looks level with them.
+              volumeKeys = 0.22;
             };
 
             # GNOME's keyring, which GNOME Mobile's module brings and logging
