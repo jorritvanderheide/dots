@@ -265,7 +265,7 @@
 
               # And the middle of the power key, under them: the power menu
               # comes in beside it. Measured as the volume keys below are.
-              powerKey = 0.46;
+              powerKey = 0.455;
 
               # The panel, held upright: every window is as wide, also
               # one that asks for a width of its own.
@@ -281,7 +281,7 @@
               # from 0.14 to 0.31 of the screen's height, the power key
               # from 0.41 to 0.51. The level sits a little over the middle of
               # the volume keys, where it looks level with them.
-              volumeKeys = 0.22;
+              volumeKeys = 0.222;
             };
 
             # What the shade switches: Weinig's four, and one for the next
