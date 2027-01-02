@@ -291,6 +291,10 @@
                 width = 1224;
               };
 
+              # Logged in by itself once the disk is unlocked, with the lock
+              # screen up: the PIN is typed there, not on the greeter.
+              startsLocked = true;
+
               # Where the middle of the two volume keys is against the screen,
               # from its top: the volume's level comes in beside them.
               # Measured on Fairphone's picture of the phone from the front,
