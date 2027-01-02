@@ -116,6 +116,23 @@
             };
           };
 
+          # A quiet boot, and no text between the greeter and the session,
+          # where the screen's console shows for a moment: the kernel's
+          # errors went to it, and systemd's status. Only what is critical
+          # goes there now, and its cursor is hidden. After the Fairphone
+          # module's own `loglevel=4`, as the last of those is the one.
+          # No Plymouth: it takes the screen, and unl0kr, which the
+          # passphrase is typed on, needs it (NixOS warns of the two).
+          boot.kernelParams = lib.mkOrder 1600 [
+            "quiet"
+            "loglevel=3"
+            "systemd.show_status=false"
+            "rd.systemd.show_status=false"
+            "udev.log_level=3"
+            "rd.udev.log_level=3"
+            "vt.global_cursor_default=0"
+          ];
+
           # The root is only there once the passphrase is in, so no limit of
           # its own on waiting for it, where systemd's is a minute and a
           # half. The prompt's five minutes (boot.initrd.luks, above) are
